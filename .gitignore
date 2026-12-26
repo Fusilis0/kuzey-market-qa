@@ -1,0 +1,22 @@
+﻿.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+eval/_out/
+
+# secrets - never commit a key or a filled .env
+.env
+.env.*
+!.env.example
+*.key
+*.pem
