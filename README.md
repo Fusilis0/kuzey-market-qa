@@ -58,6 +58,10 @@ python web.py --db eval/data/ecommerce_dev.db              # http://127.0.0.1:87
 # eşdeğeri: PYTHONPATH=src python -m kuzeyqa.web --db eval/data/ecommerce_dev.db --port 8765
 ```
 
+En kolayı (Windows): proje klasöründeki **`web.cmd`** dosyasına çift tıklayın — sunucuyu başlatır ve
+tarayıcıyı `http://127.0.0.1:8765` adresinde açar. Pencere açık kaldığı sürece çalışır; kapatmak için
+pencereyi kapatın. Port doluysa `web.cmd --port 8766` yazın.
+
 Sayfanın üstündeki **"Bağlantı: API anahtarı kaynağı"** paneli, ortamda anahtar yoksa bile test edenin
 sağlayıcıyı seçip (OpenRouter / EVREN / özel OpenAI-uyumlu uç + isteğe bağlı model ve uç adresi) anahtarı
 yapıştırmasına izin verir. Anahtar yalnızca web sunucusunun **belleğinde** o oturum için tutulur; diske

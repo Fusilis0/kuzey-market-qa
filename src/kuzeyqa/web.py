@@ -405,7 +405,7 @@ def make_handler(engine: AnswerEngine, runtime: Runtime) -> type[BaseHTTPRequest
     return Handler
 
 
-def run(db_path: str, host: str, port: int, model: str | None = None) -> int:
+def run(db_path: str, host: str, port: int, model: str | None = None, open_browser: bool = False) -> int:
     try:
         settings = load_settings(db_path=db_path, model=model)
     except ConfigError:
@@ -420,6 +420,10 @@ def run(db_path: str, host: str, port: int, model: str | None = None) -> int:
     server = ThreadingHTTPServer((host, port), make_handler(engine, runtime))
     state = "anahtar ortamdan" if settings.api_key else "anahtar yok: sayfadaki panelden girin"
     print(f"KuzeyMarketQA arayüzü: http://{host}:{port}  ({state}) — kapatmak için Ctrl+C")
+    if open_browser:
+        import webbrowser
+
+        threading.Timer(0.8, lambda: webbrowser.open(f"http://{host}:{port}/")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -437,8 +441,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--model", default=None)
+    parser.add_argument("--open", action="store_true", help="tarayıcıyı otomatik aç")
     args = parser.parse_args(argv)
-    return run(args.db, args.host, args.port, args.model)
+    return run(args.db, args.host, args.port, args.model, open_browser=args.open)
 
 
 if __name__ == "__main__":
