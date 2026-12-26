@@ -61,7 +61,8 @@ python web.py --db eval/data/ecommerce_dev.db              # http://127.0.0.1:87
 
 En kolayı (Windows): proje klasöründeki **`web.cmd`** dosyasına çift tıklayın — sunucuyu başlatır ve
 tarayıcıyı `http://127.0.0.1:8765` adresinde açar. Pencere açık kaldığı sürece çalışır; kapatmak için
-pencereyi kapatın. Port doluysa `web.cmd --port 8766` yazın.
+pencereyi kapatın. Port doluysa `web.cmd --port 8766` yazın. `web.cmd`, `EVREN_API_KEY` tanımlıysa
+(geliştirme makinesi) EVREN'i, yoksa ortam önceliğine göre OpenRouter'ı kullanır.
 
 Sayfanın özellikleri:
 
