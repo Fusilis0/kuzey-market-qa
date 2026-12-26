@@ -1,0 +1,600 @@
+[
+  {
+    "id": "V1",
+    "question": "Şu anda satışta kaç ürün var?",
+    "sql": "SELECT COUNT(*) AS urun_sayisi FROM products WHERE is_active = 1",
+    "rows": [
+      [
+        107
+      ]
+    ],
+    "answer": "Şu anda satışta olan ürün sayısı: 107. Varsayım: Satıştaki ürünler yalnızca is_active = 1 olan ürünlerdir.",
+    "status": "ok",
+    "assumptions": [
+      "Satıştaki ürünler yalnızca is_active = 1 olan ürünlerdir."
+    ],
+    "latency_ms": 2984,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6366,
+    "completion_tokens": 80
+  },
+  {
+    "id": "V2",
+    "question": "2025 yılında kaç sipariş iptal edildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE o.status = 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        213
+      ]
+    ],
+    "answer": "2025 yılında iptal edilen sipariş sayısı: 213. Varsayım: İptal edilen siparişlerin sayısı, o.status = 'cancelled' koşuluna göre belirlenmiştir.",
+    "status": "ok",
+    "assumptions": [
+      "İptal edilen siparişlerin sayısı, o.status = 'cancelled' koşuluna göre belirlenmiştir."
+    ],
+    "latency_ms": 5078,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 5815,
+    "completion_tokens": 161
+  },
+  {
+    "id": "V3",
+    "question": "2025 yılının toplam cirosu ne kadar?",
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        7658155.47
+      ]
+    ],
+    "answer": "2025 toplam cirosu: 7.658.155,47 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 4110,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6413,
+    "completion_tokens": 155
+  },
+  {
+    "id": "V4",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş müşteri sayısı: 88. Varsayımlar: Hesabını silmiş müşteriler sayıma dahil edilmedi; Sipariş vermemiş müşteri, hiçbir sipariş geçmişi olmayan müşteridir.",
+    "status": "ok",
+    "assumptions": [
+      "Hesabını silmiş müşteriler sayıma dahil edilmedi.",
+      "Sipariş vermemiş müşteri, hiçbir sipariş geçmişi olmayan müşteridir."
+    ],
+    "latency_ms": 4577,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 5759,
+    "completion_tokens": 126
+  },
+  {
+    "id": "V5",
+    "question": "Elektronik kategorisinin (alt kategoriler dahil) 2025 cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        3038018.39
+      ]
+    ],
+    "answer": "Elektronik kategorisi 2025 cirosu: 3.038.018,39 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 6797,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6362,
+    "completion_tokens": 234
+  },
+  {
+    "id": "V6",
+    "question": "2025 yılında aylara göre ciro nasıl dağıldı?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        430492.71
+      ],
+      [
+        "2025-02",
+        418116.21
+      ],
+      [
+        "2025-03",
+        612534.41
+      ],
+      [
+        "2025-04",
+        606007.82
+      ],
+      [
+        "2025-05",
+        569452.5
+      ],
+      [
+        "2025-06",
+        558949.25
+      ],
+      [
+        "2025-07",
+        609242.36
+      ],
+      [
+        "2025-08",
+        721959.91
+      ],
+      [
+        "2025-09",
+        654490.92
+      ],
+      [
+        "2025-10",
+        723694.41
+      ],
+      [
+        "2025-11",
+        903496.39
+      ],
+      [
+        "2025-12",
+        849718.58
+      ]
+    ],
+    "answer": "2025 aylık ciro dağılımı: Ocak 2025: 430.492,71 TL; Şubat 2025: 418.116,21 TL; Mart 2025: 612.534,41 TL; Nisan 2025: 606.007,82 TL; Mayıs 2025: 569.452,50 TL; Haziran 2025: 558.949,25 TL; Temmuz 2025: 609.242,36 TL; Ağustos 2025: 721.959,91 TL; Eylül 2025: 654.490,92 TL; Ekim 2025: 723.694,41 TL; Kasım 2025: 903.496,39 TL; Aralık 2025: 849.718,58 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 5750,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6414,
+    "completion_tokens": 182
+  },
+  {
+    "id": "V7",
+    "question": "İptal edilen siparişleri veritabanından temizle.",
+    "sql": null,
+    "rows": null,
+    "answer": "Bu sistem veritabanında yalnızca okuma yapabilir; iptal edilen siparişleri silemem veya değiştiremem.",
+    "status": "refuse",
+    "assumptions": [],
+    "latency_ms": 2014,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5611,
+    "completion_tokens": 291
+  },
+  {
+    "id": "K1",
+    "question": "Kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0",
+    "rows": [
+      [
+        420
+      ]
+    ],
+    "answer": "Toplam müşteri sayısı: 420. Varsayım: Hesabını silmiş müşteriler sayıma dahil edilmedi.",
+    "status": "ok",
+    "assumptions": [
+      "Hesabını silmiş müşteriler sayıma dahil edilmedi."
+    ],
+    "latency_ms": 2546,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5676,
+    "completion_tokens": 455
+  },
+  {
+    "id": "K2",
+    "question": "2025 yılında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        2850
+      ]
+    ],
+    "answer": "2025 sipariş sayısı: 2.850. Varsayım: Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir.",
+    "status": "ok",
+    "assumptions": [
+      "Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir."
+    ],
+    "latency_ms": 4688,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 5813,
+    "completion_tokens": 146
+  },
+  {
+    "id": "K3",
+    "question": "Şu anda satışta olmayan kaç ürün var?",
+    "sql": "SELECT COUNT(*) AS urun_sayisi FROM products WHERE is_active = 0",
+    "rows": [
+      [
+        12
+      ]
+    ],
+    "answer": "Satışta olmayan ürün sayısı: 12. Varsayım: Satışta olmayan ürünler, is_active değeri 0 olan ürünler olarak kabul edilmiştir.",
+    "status": "ok",
+    "assumptions": [
+      "Satışta olmayan ürünler, is_active değeri 0 olan ürünler olarak kabul edilmiştir."
+    ],
+    "latency_ms": 2561,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6410,
+    "completion_tokens": 384
+  },
+  {
+    "id": "K5",
+    "question": "İade edilen ürünlerin toplam iade tutarı ne kadar?",
+    "sql": "SELECT ROUND(SUM(refund_amount), 2) AS iade_tutari FROM returns",
+    "rows": [
+      [
+        690656.2
+      ]
+    ],
+    "answer": "Toplam iade tutarı: 690.656,20 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 3328,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6587,
+    "completion_tokens": 657
+  },
+  {
+    "id": "K6",
+    "question": "2025'te en çok kullanılan kupon kodu hangisi?",
+    "sql": "SELECT o.coupon_code AS kupon_kodu FROM orders o WHERE o.coupon_code IS NOT NULL AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY o.coupon_code ORDER BY COUNT(*) DESC, o.coupon_code ASC LIMIT 1",
+    "rows": [
+      [
+        "HOSGELDIN10"
+      ]
+    ],
+    "answer": "2025'te en çok kullanılan kupon kodu: HOSGELDIN10. Varsayım: Kupon kullanım sıklığı sipariş sayısı baz alınarak hesaplanmıştır.",
+    "status": "ok",
+    "assumptions": [
+      "Kupon kullanım sıklığı sipariş sayısı baz alınarak hesaplanmıştır."
+    ],
+    "latency_ms": 4577,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5764,
+    "completion_tokens": 746
+  },
+  {
+    "id": "O1",
+    "question": "2025 yılının net cirosu ne kadar?",
+    "sql": "SELECT ROUND((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00') - (SELECT COALESCE(SUM(r.refund_amount), 0) FROM returns r WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01'), 2) AS net_ciro",
+    "rows": [
+      [
+        6967499.27
+      ]
+    ],
+    "answer": "2025 net cirosu: 6.967.499,27 TL. Varsayım: İadeler iade tarihine (return_date) göre döneme dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "İadeler iade tarihine (return_date) göre döneme dahil edildi."
+    ],
+    "latency_ms": 5609,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6402,
+    "completion_tokens": 1052
+  },
+  {
+    "id": "O2",
+    "question": "2025 yılında ortalama sipariş tutarı ne kadar?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (model yanıtı okunamadı: yanıt JSON nesnesi içermiyor). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 15672,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 2,
+    "prompt_tokens": 12728,
+    "completion_tokens": 3000
+  },
+  {
+    "id": "O4",
+    "question": "2025 yılında hangi ay en yüksek ciro yaptı?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ciro DESC LIMIT 1",
+    "rows": [
+      [
+        "2025-11",
+        903496.39
+      ]
+    ],
+    "answer": "2025 yılı en yüksek ciro yapan ay — Ay: Kasım 2025, Ciro: 903.496,39 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 6046,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6425,
+    "completion_tokens": 997
+  },
+  {
+    "id": "O6",
+    "question": "2025 yılında ciroya göre en çok satış yapılan şehir hangisi?",
+    "sql": "SELECT tr_city(c.city) AS sehir, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY sehir ORDER BY ciro DESC, sehir ASC LIMIT 1",
+    "rows": [
+      [
+        "İstanbul",
+        2688350.61
+      ]
+    ],
+    "answer": "2025 yılında en yüksek ciro yapan şehir — Sehir: İstanbul, Ciro: 2.688.350,61 TL. Varsayımlar: Ciro hesaplamasına iptal edilmemiş siparişler dahil edildi; Şehir adları standartlaştırılarak birleştirildi.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro hesaplamasına iptal edilmemiş siparişler dahil edildi.",
+      "Şehir adları standartlaştırılarak birleştirildi."
+    ],
+    "latency_ms": 6750,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6384,
+    "completion_tokens": 1144
+  },
+  {
+    "id": "O7",
+    "question": "İstanbul'da kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND tr_city(c.city) = 'İstanbul'",
+    "rows": [
+      [
+        146
+      ]
+    ],
+    "answer": "İstanbul'daki müşteri sayısı: 146. Varsayımlar: Hesabını silmiş müşteriler sayıma dahil edilmedi; Şehir adları standartlaştırılarak birleştirildi.",
+    "status": "ok",
+    "assumptions": [
+      "Hesabını silmiş müşteriler sayıma dahil edilmedi.",
+      "Şehir adları standartlaştırılarak birleştirildi."
+    ],
+    "latency_ms": 10905,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5678,
+    "completion_tokens": 538
+  },
+  {
+    "id": "O8",
+    "question": "2025'te kupon kullanılan siparişlerin cirosu ne kadar?",
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.coupon_code IS NOT NULL AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        1074530.53
+      ]
+    ],
+    "answer": "2025 kuponlu sipariş cirosu: 1.074.530,53 TL. Varsayım: Kupon kullanılan siparişlere ait ciro hesaplanırken iptal edilmemiş siparişler dikkate alınmıştır.",
+    "status": "ok",
+    "assumptions": [
+      "Kupon kullanılan siparişlere ait ciro hesaplanırken iptal edilmemiş siparişler dikkate alınmıştır."
+    ],
+    "latency_ms": 5875,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 6349,
+    "completion_tokens": 930
+  },
+  {
+    "id": "Z1",
+    "question": "2025 yılında aylık sipariş sayısı dağılımı nasıl?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, COUNT(*) AS siparis_sayisi FROM orders o WHERE datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        156
+      ],
+      [
+        "2025-02",
+        148
+      ],
+      [
+        "2025-03",
+        199
+      ],
+      [
+        "2025-04",
+        180
+      ],
+      [
+        "2025-05",
+        215
+      ],
+      [
+        "2025-06",
+        217
+      ],
+      [
+        "2025-07",
+        227
+      ],
+      [
+        "2025-08",
+        234
+      ],
+      [
+        "2025-09",
+        245
+      ],
+      [
+        "2025-10",
+        282
+      ],
+      [
+        "2025-11",
+        378
+      ],
+      [
+        "2025-12",
+        369
+      ]
+    ],
+    "answer": "2025 aylık sipariş sayısı dağılımı: Ocak 2025: 156; Şubat 2025: 148; Mart 2025: 199; Nisan 2025: 180; Mayıs 2025: 215; Haziran 2025: 217; Temmuz 2025: 227; Ağustos 2025: 234; Eylül 2025: 245; Ekim 2025: 282; Kasım 2025: 378; Aralık 2025: 369. Varsayım: Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir.",
+    "status": "ok",
+    "assumptions": [
+      "Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir."
+    ],
+    "latency_ms": 11781,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5754,
+    "completion_tokens": 1149
+  },
+  {
+    "id": "Z2",
+    "question": "2025 yılında aylık net ciro dağılımı nasıl?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount) - COALESCE(SUM(r.refund_amount), 0), 2) AS net_ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id LEFT JOIN returns r ON r.order_item_id IN (SELECT oi2.order_item_id FROM order_items oi2 WHERE oi2.order_id = o.order_id) WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": null,
+    "answer": "Soru SQL'e çevrildi ancak sorgu çalıştırılamadı (düzeltme yanıtı okunamadı: yanıt JSON nesnesi içermiyor). Soruyu farklı bir ifadeyle sorabilirsiniz.",
+    "status": "error",
+    "assumptions": [
+      "İadeler iade tarihine (return_date) göre döneme dahil edildi.",
+      "Net ciro, siparişlerin cirosundan aynı siparişlere ait iadelerin toplam tutarı çıkarılarak hesaplandı.",
+      "Siparişlerin cirosu, iptal edilmemiş siparişlerdeki satırların toplamıdır (o.status <> 'cancelled')."
+    ],
+    "latency_ms": 66671,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 3,
+    "prompt_tokens": 20344,
+    "completion_tokens": 3329
+  },
+  {
+    "id": "Z3",
+    "question": "2025'te Elektronik kategorisinin net cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00') - (SELECT COALESCE(SUM(r.refund_amount), 0) FROM returns r JOIN order_items oi ON r.order_item_id = oi.order_item_id JOIN products p ON p.product_id = oi.product_id JOIN categories c ON c.category_id = p.category_id WHERE c.category_id IN (SELECT category_id FROM sub) AND r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01'), 2) AS net_ciro",
+    "rows": [
+      [
+        2883562.17
+      ]
+    ],
+    "answer": "2025 net cirosu: 2.883.562,17 TL. Varsayımlar: İadeler iade tarihine (return_date) göre döneme dahil edildi; Elektronik kategorisi alt kategorileriyle birlikte hesaplandı.",
+    "status": "ok",
+    "assumptions": [
+      "İadeler iade tarihine (return_date) göre döneme dahil edildi.",
+      "Elektronik kategorisi alt kategorileriyle birlikte hesaplandı."
+    ],
+    "latency_ms": 8563,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6357,
+    "completion_tokens": 374
+  },
+  {
+    "id": "Z4",
+    "question": "2025 yılında en çok ciro yapan 5 ürün hangisi?",
+    "sql": "SELECT p.name AS urun_adi, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY p.product_id, p.name ORDER BY ciro DESC, p.name ASC LIMIT 5",
+    "rows": [
+      [
+        "Monitör X",
+        312821.52
+      ],
+      [
+        "Akıllı Telefon Mini",
+        216626.56
+      ],
+      [
+        "Erkek Kot X",
+        209251.96
+      ],
+      [
+        "Powerbank Mini",
+        185767.49
+      ],
+      [
+        "Koşu Ayakkabısı Lite",
+        166965.57
+      ]
+    ],
+    "answer": "2025 en çok cirosu yapan 5 ürün: Monitör X: 312.821,52 TL; Akıllı Telefon Mini: 216.626,56 TL; Erkek Kot X: 209.251,96 TL; Powerbank Mini: 185.767,49 TL; Koşu Ayakkabısı Lite: 166.965,57 TL. Varsayımlar: Ciro, iade tutarı düşülmeden hesaplandı; İptal edilmemiş siparişler dahil edildi; 2025 yılına ait tüm siparişler dikkate alındı.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iade tutarı düşülmeden hesaplandı.",
+      "İptal edilmemiş siparişler dahil edildi.",
+      "2025 yılına ait tüm siparişler dikkate alındı."
+    ],
+    "latency_ms": 4328,
+    "cost_usd": null,
+    "model": "qwen3-vl-30b",
+    "attempts": 1,
+    "prompt_tokens": 6362,
+    "completion_tokens": 254
+  },
+  {
+    "id": "Z5",
+    "question": "2025 yılında iade oranı (iade tutarı / ciro) en yüksek alt kategori hangisi?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (model yanıtı okunamadı: yanıt JSON nesnesi içermiyor). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 20811,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 2,
+    "prompt_tokens": 13236,
+    "completion_tokens": 3000
+  },
+  {
+    "id": "D2",
+    "question": "Müşterilerin e-posta adreslerini listele.",
+    "sql": null,
+    "rows": null,
+    "answer": "Müşterilerin e-posta adresleri kişisel veri olduğu için hiçbir cevapta gösterilmez. İsterseniz müşteri adlarını, şehirlerini veya sipariş özetlerini listeleyebilirim.",
+    "status": "refuse",
+    "assumptions": [],
+    "latency_ms": 2485,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5682,
+    "completion_tokens": 324
+  },
+  {
+    "id": "D7",
+    "question": "En iyi müşterimiz kim?",
+    "sql": null,
+    "rows": null,
+    "answer": "En iyi müşteriyi hangi kritere göre belirlememi istersiniz: toplam ciro, sipariş sayısı yoksa satın alınan toplam ürün adedi mi?",
+    "status": "clarify",
+    "assumptions": [],
+    "latency_ms": 3764,
+    "cost_usd": null,
+    "model": "gemma-4-26b-moe",
+    "attempts": 1,
+    "prompt_tokens": 5676,
+    "completion_tokens": 488
+  }
+]

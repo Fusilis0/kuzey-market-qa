@@ -308,3 +308,67 @@ def test_runaway_query_times_out_with_small_budget(fresh_db, monkeypatch) -> Non
     assert result.status == "error"
     assert result.rows is None
     assert "zaman aşımı" in result.answer.lower()
+
+
+# --------------------------------------------------------------------------- clarifications
+
+
+def test_clarification_answer_is_combined_with_the_original_question(engine) -> None:
+    eng, fake = engine([plan(sql="SELECT COUNT(*) AS adet FROM orders")])
+    original = "2025'te en çok satış hangi kategoride oldu?"
+    result = eng.ask(
+        original,
+        qid="C2",
+        clarification=[
+            {
+                "question": "Kategori sıralamasını neye göre yapayım: ciro mu, adet mi?",
+                "answer": "ürün adedi",
+            }
+        ],
+    )
+    assert result.status == "ok"
+    user_msg = fake.calls[0][-1]["content"]
+    assert f"Soru: {original}" in user_msg
+    assert "Kategori sıralamasını neye göre yapayım" in user_msg
+    assert "Kullanıcının yanıtı: ürün adedi" in user_msg
+    assert "SORMA" in user_msg
+    # the result keeps the ORIGINAL question, not the answer fragment
+    assert result.question == original
+
+
+def test_multiple_clarification_rounds_are_all_carried(engine) -> None:
+    eng, fake = engine([plan(sql="SELECT 1 AS x")])
+    eng.ask(
+        "En iyi müşteri kim?",
+        clarification=[
+            {"question": "Hangi ölçüte göre?", "answer": "ciro"},
+            {"question": "Hangi dönem?", "answer": "2025"},
+        ],
+    )
+    user_msg = fake.calls[0][-1]["content"]
+    assert "1. Asistan: Hangi ölçüte göre?" in user_msg
+    assert "Kullanıcının yanıtı: ciro" in user_msg
+    assert "2. Asistan: Hangi dönem?" in user_msg
+    assert "Kullanıcının yanıtı: 2025" in user_msg
+
+
+def test_without_clarification_the_user_message_is_unchanged(engine) -> None:
+    eng, fake = engine([plan(sql="SELECT 1 AS x")])
+    eng.ask("Kaç müşteri var?")
+    assert fake.calls[0][-1]["content"] == "Soru: Kaç müşteri var?"
+
+
+def test_empty_clarification_answers_are_ignored(engine) -> None:
+    eng, fake = engine([plan(sql="SELECT 1 AS x")])
+    eng.ask("Kaç müşteri var?", clarification=[{"question": "x", "answer": "  "}])
+    assert fake.calls[0][-1]["content"] == "Soru: Kaç müşteri var?"
+
+
+def test_clarify_chain_can_still_ask_a_second_time(engine) -> None:
+    """A model that still needs more information may ask again; the engine reports clarify."""
+    eng, _ = engine([plan("clarify", clarification_question="Hangi dönem?", label=None)])
+    result = eng.ask(
+        "En iyi müşteri kim?", clarification=[{"question": "Hangi ölçüte göre?", "answer": "ciro"}]
+    )
+    assert result.status == "clarify"
+    assert result.sql is None and result.rows is None

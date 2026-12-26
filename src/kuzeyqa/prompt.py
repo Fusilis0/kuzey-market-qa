@@ -249,12 +249,62 @@ def build_system_prompt(
     return "\n\n".join(sections)
 
 
+def normalize_clarifications(
+    clarification: dict[str, str] | list[dict[str, str]] | None,
+) -> list[dict[str, str]]:
+    """Accept one {"question","answer"} pair or a list of them; keep only non-empty answers."""
+    if not clarification:
+        return []
+    items = clarification if isinstance(clarification, list) else [clarification]
+    out: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        asked = str(item.get("question") or "").strip()
+        answer = str(item.get("answer") or "").strip()
+        if answer:
+            out.append({"question": asked[:500], "answer": answer[:500]})
+    return out
+
+
+def build_user_message(
+    question: str, clarification: dict[str, str] | list[dict[str, str]] | None = None
+) -> str:
+    """The user turn. With clarification history the original question and the answers are combined
+    into ONE message so the model answers the original question instead of asking again."""
+    pairs = normalize_clarifications(clarification)
+    if not pairs:
+        return f"Soru: {question}"
+    lines = [f"Soru: {question}", ""]
+    if len(pairs) == 1:
+        lines.append("Bu soru için kullanıcıya daha önce şu netleştirme sorusu soruldu:")
+        lines.append(f"Asistan: {pairs[0]['question']}")
+        lines.append(f"Kullanıcının yanıtı: {pairs[0]['answer']}")
+    else:
+        lines.append("Bu soru için kullanıcıyla daha önce şu netleştirme alışverişi oldu:")
+        for i, pair in enumerate(pairs, start=1):
+            lines.append(f"{i}. Asistan: {pair['question']}")
+            lines.append(f"   Kullanıcının yanıtı: {pair['answer']}")
+    lines.append("")
+    lines.append(
+        "Kullanıcının netleştirme yanıtını yukarıdaki İLK soruya uygula ve ilk soruyu doğrudan yanıtla "
+        '(status "ok" ya da gerekiyorsa "refuse"). Aynı şeyi yeniden netleştirme sorusu olarak SORMA; '
+        "yanıt zaten verildi. result_label İLK soruyu tanımlasın; varsayım eklemen gerekirse assumptions'a yaz."
+    )
+    return "\n".join(lines)
+
+
 def build_plan_messages(
-    question: str, db, *, extra_examples: list[tuple[str, str]] | None = None, tables: set[str] | None = None
+    question: str,
+    db,
+    *,
+    extra_examples: list[tuple[str, str]] | None = None,
+    tables: set[str] | None = None,
+    clarification: dict[str, str] | list[dict[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     chosen = tables if tables is not None else select_tables(question)
     system = build_system_prompt(db, tables=chosen, extra_examples=extra_examples)
     return [
         {"role": "system", "content": system},
-        {"role": "user", "content": f"Soru: {question}"},
+        {"role": "user", "content": build_user_message(question, clarification)},
     ]

@@ -17,7 +17,7 @@ from .answer import (
 from .config import Settings
 from .guard import PII_MESSAGE, REFUSAL_MESSAGE, Database, clean_sql
 from .llm import LLMError, chat_completion
-from .prompt import build_plan_messages
+from .prompt import build_plan_messages, normalize_clarifications
 from .retrieval import retrieve_examples
 
 _FENCE_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*|\s*```$")
@@ -146,7 +146,19 @@ class AnswerEngine:
         self.db = db
 
     # -- public API --------------------------------------------------------------------
-    def ask(self, question: str, qid: str = "Q") -> QAResult:
+    def ask(
+        self,
+        question: str,
+        qid: str = "Q",
+        clarification: dict[str, str] | list[dict[str, str]] | None = None,
+    ) -> QAResult:
+        """Answer one question.
+
+        ``clarification`` carries the previous clarification exchange ({"question": <what the
+        assistant asked>, "answer": <what the user replied>}, or a list of them). The original
+        ``question`` is combined with those answers into one prompt so the model answers the
+        original question instead of asking again.
+        """
         started = time.monotonic()
         usage: dict[str, Any] = {"prompt": 0, "completion": 0, "cost": None, "model": None, "calls": 0}
 
@@ -160,7 +172,7 @@ class AnswerEngine:
             return result
 
         try:
-            return finish(self._ask(question, qid, usage))
+            return finish(self._ask(question, qid, usage, clarification))
         except LLMError as exc:
             return finish(
                 QAResult(
@@ -215,9 +227,20 @@ class AnswerEngine:
             raw = self._call(messages, usage)
             return parse_plan(raw), raw
 
-    def _ask(self, question: str, qid: str, usage: dict[str, Any]) -> QAResult:
-        examples = retrieve_examples(question)
-        messages = build_plan_messages(question, self.db, extra_examples=examples or None)
+    def _ask(
+        self,
+        question: str,
+        qid: str,
+        usage: dict[str, Any],
+        clarification: dict[str, str] | list[dict[str, str]] | None = None,
+    ) -> QAResult:
+        retr_query = question
+        for pair in normalize_clarifications(clarification):
+            retr_query = f"{retr_query} {pair['answer']}"
+        examples = retrieve_examples(retr_query)
+        messages = build_plan_messages(
+            question, self.db, extra_examples=examples or None, clarification=clarification
+        )
 
         try:
             plan, raw = self._plan(messages, usage)

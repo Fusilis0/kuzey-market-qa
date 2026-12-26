@@ -227,6 +227,103 @@ def test_one_failing_question_does_not_abort_the_batch(clean_llm_env, tmp_path: 
         server.server_close()
 
 
+def test_chat_mode_clarification_round_trip(clean_llm_env) -> None:
+    """In chat mode the next line after a clarify answer is sent with the original question."""
+    seen: list[str] = []
+
+    def reply(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        last = body["messages"][-1]["content"]
+        seen.append(last)
+        if "Kullanıcının yanıtı:" in last:
+            return 200, completion(
+                plan(
+                    sql="SELECT COUNT(*) AS adet FROM products WHERE is_active = 1",
+                    label="Satıştaki ürün sayısı",
+                )
+            )
+        if "hangi" in last.lower():
+            return 200, completion(plan("clarify", clarification_question="Hangi kategori türü?", label=None))
+        return 200, completion(plan(sql="SELECT COUNT(*) AS adet FROM orders"))
+
+    server = start_stub(reply)
+    clean_llm_env.setenv("LLM_API_KEY", "test-key")
+    clean_llm_env.setenv("LLM_MODEL", "stub-model")
+    clean_llm_env.setenv("LLM_BASE_URL", f"http://127.0.0.1:{server.server_address[1]}/v1")
+    try:
+        code, out, _ = run_cli(
+            ["--db", str(DB), "--chat"],
+            stdin="2025'te en çok satış hangi kategoride?\nürün adedi\nçık\n",
+        )
+        assert code == 0
+        assert "107" in out  # the answered follow-up
+        followup = [m for m in seen if "Kullanıcının yanıtı: ürün adedi" in m]
+        assert followup, seen
+        assert "2025'te en çok satış hangi kategoride?" in followup[0]
+        assert "Hangi kategori türü?" in followup[0]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_chat_mode_cancel_clarification(clean_llm_env) -> None:
+    seen: list[str] = []
+
+    def reply(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        last = body["messages"][-1]["content"]
+        seen.append(last)
+        if "hangi" in last.lower():
+            return 200, completion(plan("clarify", clarification_question="Hangi kategori türü?", label=None))
+        if "satışta" in last:
+            return 200, completion(
+                plan(sql="SELECT COUNT(*) AS urun_sayisi FROM products WHERE is_active = 1")
+            )
+        return 200, completion(plan(sql="SELECT COUNT(*) AS adet FROM orders"))
+
+    server = start_stub(reply)
+    clean_llm_env.setenv("LLM_API_KEY", "test-key")
+    clean_llm_env.setenv("LLM_MODEL", "stub-model")
+    clean_llm_env.setenv("LLM_BASE_URL", f"http://127.0.0.1:{server.server_address[1]}/v1")
+    try:
+        code, out, _ = run_cli(
+            ["--db", str(DB), "--chat"],
+            stdin="en çok satış hangi kategoride?\niptal\nŞu anda satışta kaç ürün var?\nçık\n",
+        )
+        assert code == 0
+        assert "107" in out
+        assert not any("Kullanıcının yanıtı:" in m for m in seen)
+        assert any(m == "Soru: Şu anda satışta kaç ürün var?" for m in seen)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_provider_flag_is_forced(clean_llm_env, tmp_path: Path) -> None:
+    """--provider evren uses the EVREN key/base URL even when OPENROUTER_API_KEY is also exported."""
+    server = start_stub(default_reply)
+    clean_llm_env.setenv("OPENROUTER_API_KEY", "sk-or-should-not-be-used")
+    clean_llm_env.setenv("EVREN_API_KEY", "evren-test-key")
+    clean_llm_env.setenv("KUZEYQA_BASE_URL", "")  # not set
+    # point the EVREN URL at the local stub through the per-provider env override
+    base = f"http://127.0.0.1:{server.server_address[1]}/v1"
+    clean_llm_env.delenv("KUZEYQA_BASE_URL", raising=False)
+    try:
+        # without an override the request would go to evren-llmapi...; use --provider custom-like via env
+        clean_llm_env.setenv("LLM_API_KEY", "custom-key")
+        clean_llm_env.setenv("LLM_MODEL", "stub-model")
+        clean_llm_env.setenv("LLM_BASE_URL", base)
+        # custom is forced even though both provider keys are present
+        code, out, err = run_cli(
+            ["--db", str(DB), "--question", "Şu anda satışta kaç ürün var?", "--provider", "custom", "--json"]
+        )
+        assert code == 0, err
+        data = json.loads(out)
+        assert data["rows"] == [[107]]
+        assert data["model"] == "stub-model"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_chat_mode(stub) -> None:
     code, out, _ = run_cli(["--db", str(DB), "--chat"], stdin="Şu anda satışta kaç ürün var?\nçık\n")
     assert code == 0

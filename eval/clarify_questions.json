@@ -1,0 +1,42 @@
+[
+  {
+    "id": "CF1",
+    "question": "2025'te en çok satış hangi kategoride oldu?",
+    "answer": "ürün adedi bazında",
+    "expected_contains": ["Kitap"],
+    "expected_value": 2944,
+    "note": "adet bazında en çok satılan kategori: Kitap (2.944 adet)"
+  },
+  {
+    "id": "CF2",
+    "question": "En iyi müşterimiz kim?",
+    "answer": "toplam ciroya göre, 2025 yılında",
+    "expected_contains": ["Esra Koç"],
+    "expected_value": 176029.12,
+    "note": "2025 cirosuna göre en iyi müşteri: Esra Koç (176.029,12 TL)"
+  },
+  {
+    "id": "CF3",
+    "question": "En çok satan ürün hangisi?",
+    "answer": "satılan ürün adedine göre, tüm yıl",
+    "expected_contains": ["Tarih Kitabı Mini"],
+    "expected_value": 1461,
+    "note": "adet bazında: Tarih Kitabı Mini (1.461 adet)"
+  },
+  {
+    "id": "CF4",
+    "question": "İade oranı en yüksek kategori hangisi?",
+    "answer": "iade tutarının ciroya oranı olarak, 2025, alt kategoriler bazında",
+    "expected_contains": ["Ayakkabı"],
+    "expected_value": 24.9,
+    "note": "iade tutarı / ciro: Ayakkabı %24,9"
+  },
+  {
+    "id": "CF5",
+    "question": "En iyi müşterimiz kim?",
+    "answer": "en çok sipariş veren müşteri, sadece teslim edilmiş siparişler",
+    "expected_contains": ["Fatma Koç"],
+    "expected_value": 46,
+    "note": "yalnızca 'delivered' siparişler: Fatma Koç (46) — tüm durumlarda 91 ve 445 49'ar siparişle başa baş olduğundan bu netlik tek anlamlı sonucu verir"
+  }
+]

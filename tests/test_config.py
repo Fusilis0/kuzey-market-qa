@@ -19,6 +19,7 @@ ENV_KEYS = (
     "LLM_BASE_URL",
     "KUZEYQA_MODEL",
     "KUZEYQA_BASE_URL",
+    "KUZEYQA_PROVIDER",
     "KUZEYQA_DB",
     "KUZEYQA_MAX_ROWS",
     "KUZEYQA_MAX_REPAIRS",
@@ -103,3 +104,42 @@ def test_price_table() -> None:
     assert free.price() == (0.0, 0.0)
     unknown = Settings(provider="x", base_url="http://x", api_key="k", model="mystery/model")
     assert unknown.price() is None
+
+
+def test_provider_can_be_forced_while_another_key_is_exported(clean_env) -> None:
+    clean_env.setenv("OPENROUTER_API_KEY", "sk-or-dummy")
+    clean_env.setenv("EVREN_API_KEY", "evren-dummy")
+    # default priority still picks OpenRouter
+    assert load_settings().provider == "openrouter"
+    # forced provider wins and uses its own default model, not the other one
+    forced = load_settings(provider="evren")
+    assert forced.provider == "evren"
+    assert forced.base_url == EVREN_BASE_URL
+    assert forced.model == "deepseek-v4.1-flash"
+    assert forced.api_key == "evren-dummy"
+
+
+def test_provider_env_variable_forces_the_provider(clean_env) -> None:
+    clean_env.setenv("OPENROUTER_API_KEY", "sk-or-dummy")
+    clean_env.setenv("EVREN_API_KEY", "evren-dummy")
+    clean_env.setenv("KUZEYQA_PROVIDER", "evren")
+    settings = load_settings()
+    assert settings.provider == "evren" and settings.api_key == "evren-dummy"
+
+
+def test_forced_provider_without_its_key_is_a_clear_error(clean_env) -> None:
+    clean_env.setenv("OPENROUTER_API_KEY", "sk-or-dummy")
+    with pytest.raises(ConfigError) as excinfo:
+        load_settings(provider="evren")
+    assert "EVREN_API_KEY" in str(excinfo.value)
+    with pytest.raises(ConfigError):
+        load_settings(provider="bogus")
+
+
+def test_forced_custom_provider(clean_env) -> None:
+    clean_env.setenv("EVREN_API_KEY", "evren-dummy")
+    clean_env.setenv("LLM_API_KEY", "k")
+    clean_env.setenv("LLM_MODEL", "qwen3:8b")
+    clean_env.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    settings = load_settings(provider="custom")
+    assert settings.provider == "custom" and settings.model == "qwen3:8b"

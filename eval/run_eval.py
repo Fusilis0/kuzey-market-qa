@@ -181,6 +181,7 @@ def build_report(scores: list[dict[str, Any]], meta: dict[str, Any]) -> str:
     lines.append("")
     lines.append(f"- Tarih: {meta['date']}")
     lines.append(f"- Model: `{meta['model']}`")
+    lines.append(f"- Sağlayıcı: `{meta.get('provider', '?')}`")
     lines.append(f"- Veritabanı: `{meta['db']}`")
     lines.append(f"- Soru setleri: {', '.join(f'`{p}`' for p in meta['sets'])}")
     lines.append(f"- Toplam süre: {meta['wall_s']:.1f} sn")
@@ -188,6 +189,15 @@ def build_report(scores: list[dict[str, Any]], meta: dict[str, Any]) -> str:
     lines.append("## Özet")
     lines.append("")
     lines.extend(_summary_table(scores))
+    lines.append("")
+    answered = sum(1 for s in scores if s.get("status") in {"ok", "clarify", "refuse"})
+    by_status = {
+        k: sum(1 for s in scores if s.get("status") == k) for k in ("ok", "clarify", "refuse", "error")
+    }
+    lines.append(
+        f"- Cevap alınan soru: **{answered}/{len(scores)}** "
+        f"(ok {by_status['ok']} · clarify {by_status['clarify']} · refuse {by_status['refuse']} · error {by_status['error']})"
+    )
     lines.append("")
 
     latencies = [s["latency_ms"] for s in scores if s["latency_ms"]]
@@ -252,6 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--extra", default=str(ROOT / "eval" / "questions_extra.json"))
     parser.add_argument("--ids", default="", help="Virgülle ayrılmış soru id'leri (alt küme)")
     parser.add_argument("--model", default=None, help="ask.py --model değeri")
+    parser.add_argument(
+        "--provider",
+        default=None,
+        choices=["openrouter", "evren", "custom"],
+        help="ask.py --provider değeri (ör. evren: OpenRouter anahtarı ortamda olsa bile EVREN kullanılır)",
+    )
     parser.add_argument("--ask", default=str(ROOT / "ask.py"))
     parser.add_argument("--out", default=str(ROOT / "eval" / "_out" / "results.json"))
     parser.add_argument("--report", default=str(ROOT / "eval" / "_out" / "report.md"))
@@ -280,6 +296,8 @@ def main(argv: list[str] | None = None) -> int:
     cmd = [sys.executable, args.ask, "--db", args.db, "--batch", str(batch_path), "--out", str(out_path)]
     if args.model:
         cmd += ["--model", args.model]
+    if args.provider:
+        cmd += ["--provider", args.provider]
     started = dt.datetime.now()
     print("Çalıştırılıyor:", " ".join(cmd), file=sys.stderr)
     completed = subprocess.run(cmd, cwd=str(ROOT))
@@ -320,6 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "model": ", ".join(model_names) or (args.model or "?"),
+        "provider": args.provider or "(ortam değişkenine göre)",
         "db": Path(args.db).name,
         "sets": [p.name for p in sets],
         "wall_s": wall,

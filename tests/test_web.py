@@ -178,19 +178,154 @@ def test_config_validation(web_no_key) -> None:
     base, _ = web_no_key
     assert _post(base + "/api/config", {"provider": "openrouter", "api_key": ""})[0] == 400
     assert _post(base + "/api/config", {"provider": "nope", "api_key": "k"})[0] == 400
-    assert (
-        _post(base + "/api/config", {"provider": "openrouter", "api_key": "k", "base_url": "ftp://x"})[0]
-        == 400
-    )
-    assert (
-        _post(
-            base + "/api/config", {"provider": "openrouter", "api_key": "k", "base_url": "https://u:p@x/v1"}
-        )[0]
-        == 400
-    )
     assert _post(base + "/api/config", {"provider": "openrouter", "api_key": "a b"})[0] == 400
+    # custom endpoint: the base URL is validated (openrouter/evren use the server's URL table)
+    custom = {"provider": "custom", "api_key": "k", "model": "m"}
+    assert _post(base + "/api/config", {**custom, "base_url": "ftp://x"})[0] == 400
+    assert _post(base + "/api/config", {**custom, "base_url": "https://u:p@x/v1"})[0] == 400
     st = _get_json(base + "/api/status")
     assert st["configured"] is False  # nothing invalid was stored
+
+
+def test_models_dropdown_lists_for_openrouter_and_evren(web_no_key) -> None:
+    base, _ = web_no_key
+    providers = _get_json(base + "/api/status")["providers"]
+    openrouter = [m[0] for m in providers["openrouter"]["models"]]
+    evren = [m[0] for m in providers["evren"]["models"]]
+    assert "deepseek/deepseek-v4.1-flash" in openrouter
+    assert "particle-ai/particle-1:free" in openrouter
+    assert "deepseek-v4.1-flash" in evren
+    assert len(evren) >= 3
+    # OCR / embedding / TTS models are not chat models and must not be offered
+    assert not any(x in " ".join(evren) for x in ("ocr", "embedding", "asr", "voxcpm"))
+    # custom endpoint has no fixed list: the page shows a free-text model box there
+    assert providers["custom"]["models"] == []
+
+
+def test_openrouter_model_must_be_from_the_list(web_no_key) -> None:
+    base, _ = web_no_key
+    status, data = _post(
+        base + "/api/config", {"provider": "openrouter", "api_key": SECRET, "model": "made-up/model"}
+    )
+    assert status == 400
+    assert "model" in data["error"].lower()
+    status, _ = _post(base + "/api/config", {"provider": "evren", "api_key": "k", "model": "gemma-4-26b-moe"})
+    assert status == 200
+    st = _get_json(base + "/api/status")
+    assert st["provider"] == "evren" and st["model"] == "gemma-4-26b-moe"
+    assert st["model"] in [m[0] for m in st["providers"]["evren"]["models"]]
+
+
+def test_provider_base_url_is_not_client_controlled(web_no_key) -> None:
+    """For OpenRouter/EVREN the base URL comes from the server's provider table, not from the request."""
+    base, runtime = web_no_key
+    status, _ = _post(
+        base + "/api/config",
+        {"provider": "openrouter", "api_key": SECRET, "model": "", "base_url": "https://evil.example/v1"},
+    )
+    assert status == 200
+    assert runtime.get().base_url == "https://openrouter.ai/api/v1"
+
+
+def test_page_has_dark_mode_toggle_and_pill(web_no_key) -> None:
+    base, _ = web_no_key
+    with urllib.request.urlopen(base + "/", timeout=10) as resp:
+        body = resp.read().decode("utf-8")
+    assert 'data-theme="dark"' in body
+    assert 'id="theme"' in body
+    assert 'id="pill"' in body and 'id="pillx"' in body
+    assert "kuzeyqa-theme" in body  # persisted choice
+    assert "prefers-color-scheme" in body  # first visit follows the system theme
+    assert 'id="model_custom"' in body  # text box for the custom endpoint
+
+
+def test_clarification_follow_up_is_combined_into_one_prompt(web_no_key) -> None:
+    """A clarify answer is sent with the original question and the clarification question."""
+    seen: list[list[dict[str, str]]] = []
+    replies = [
+        json.dumps(
+            {
+                "status": "clarify",
+                "sql": None,
+                "result_label": None,
+                "assumptions": [],
+                "clarification_question": "Kategori sıralamasını neye göre yapayım: ciro mu, adet mi?",
+                "refusal_reason": None,
+            },
+            ensure_ascii=False,
+        ),
+        json.dumps(
+            {
+                "status": "ok",
+                "sql": "SELECT COUNT(*) AS adet FROM orders",
+                "result_label": "2025 sipariş sayısı",
+                "assumptions": [],
+                "clarification_question": None,
+                "refusal_reason": None,
+            },
+            ensure_ascii=False,
+        ),
+    ]
+
+    def fake(settings, messages):
+        seen.append(messages)
+        content = replies[min(len(seen) - 1, len(replies) - 1)]
+        return ChatResult(
+            content=content, prompt_tokens=5, completion_tokens=5, cost_usd=0.0, latency_ms=1, model="stub"
+        )
+
+    import kuzeyqa.pipeline as pipeline_mod
+
+    original = pipeline_mod.chat_completion
+    pipeline_mod.chat_completion = fake
+    try:
+        base, _ = web_no_key
+        _post(base + "/api/config", {"provider": "openrouter", "api_key": SECRET})
+        q = "2025'te en çok satış hangi kategoride oldu?"
+        status, first = _post(base + "/api/ask", {"question": q})
+        assert status == 200 and first["status"] == "clarify"
+        assert first["sql"] is None and first["rows"] is None
+        followup = {"question": q, "clarification": [{"question": first["answer"], "answer": "ürün adedi"}]}
+        status, second = _post(base + "/api/ask", followup)
+        assert status == 200 and second["status"] == "ok"
+        user_msg = seen[1][-1]["content"]
+        assert q in user_msg
+        assert "Kategori sıralamasını neye göre yapayım" in user_msg
+        assert "ürün adedi" in user_msg
+        assert "SORMA" in user_msg
+    finally:
+        pipeline_mod.chat_completion = original
+
+
+def test_clarification_payload_is_validated(web_no_key) -> None:
+    """Garbage in the clarification field is ignored, not trusted."""
+    base, _ = web_no_key
+    _post(base + "/api/config", {"provider": "openrouter", "api_key": SECRET})
+    import kuzeyqa.pipeline as pipeline_mod
+
+    captured: list[object] = []
+    original = pipeline_mod.AnswerEngine.ask
+
+    def spy(self, question, qid="Q", clarification=None):
+        captured.append(clarification)
+        return original(self, question, qid=qid, clarification=clarification)
+
+    pipeline_mod.AnswerEngine.ask = spy  # type: ignore[method-assign]
+    try:
+        _post(base + "/api/ask", {"question": "Kaç ürün var?", "clarification": "not-a-list"})
+        _post(
+            base + "/api/ask",
+            {"question": "Kaç ürün var?", "clarification": [{"question": "x", "answer": ""}]},
+        )
+        _post(
+            base + "/api/ask",
+            {"question": "Kaç ürün var?", "clarification": [{"question": "x", "answer": "evet"}]},
+        )
+    finally:
+        pipeline_mod.AnswerEngine.ask = original  # type: ignore[method-assign]
+    assert captured[0] is None
+    assert captured[1] is None
+    assert captured[2] == [{"question": "x", "answer": "evet"}]
 
 
 def test_config_clear(web_no_key) -> None:

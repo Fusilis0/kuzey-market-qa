@@ -78,24 +78,54 @@ def run_batch(engine: AnswerEngine, questions: list[dict[str, str]], out_path: s
 
 def run_chat(engine: AnswerEngine) -> int:
     print("KuzeyMarketQA sohbet modu. Çıkmak için 'çık' veya Ctrl+C yazın.")
+    print(
+        "Asistan bir netleştirme sorusu sorarsa, sonraki satıra yanıtınızı yazın — ilk soruyla birleştirilir."
+    )
+    print("Netleştirmeyi iptal edip yeni soru sormak için: 'iptal'")
     n = 0
+    pending: tuple[str, list[dict[str, str]]] | None = None
     while True:
         try:
-            question = input("\nSoru> ").strip()
+            if pending is not None:
+                line = input("\nNetleştirme yanıtı> ").strip()
+            else:
+                line = input("\nSoru> ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return 0
-        if not question:
+        if not line:
             continue
-        if question.lower() in {"çık", "cik", "exit", "quit", "q"}:
+        low = line.lower()
+        if low in {"çık", "cik", "exit", "quit", "q"}:
             return 0
+        if low in {"iptal", "vazgeç", "vazgec", "cancel"} and pending is not None:
+            pending = None
+            print("Netleştirme iptal edildi; yeni sorunuzu yazabilirsiniz.")
+            continue
+
         n += 1
-        result = engine.ask(question, qid=f"C{n}")
+        if pending is not None:
+            original, pairs = pending
+            pairs[-1]["answer"] = line  # fill the answer for the clarification question just asked
+            result = engine.ask(original, qid=f"C{n}", clarification=pairs)
+            shown_question = original
+        else:
+            result = engine.ask(line, qid=f"C{n}")
+            shown_question = line
+
         print(result.answer)
         if result.sql:
             print(f"  SQL: {result.sql}")
         if result.assumptions:
             print("  Varsayımlar: " + "; ".join(result.assumptions))
+
+        if result.status == "clarify":
+            # remember the original question and the clarification question the assistant just asked
+            base = pending[1] if pending is not None else []
+            base = [p for p in base if p["answer"]]
+            pending = (shown_question, base + [{"question": result.answer, "answer": ""}])
+        else:
+            pending = None
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -110,6 +140,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--chat", action="store_true", help="Sohbet tarzı etkileşimli mod")
     parser.add_argument(
         "--model", help="LLM modelini geçici olarak değiştir (ör. deepseek/deepseek-v4.1-flash)"
+    )
+    parser.add_argument(
+        "--provider",
+        choices=["openrouter", "evren", "custom"],
+        help="Sağlayıcıyı zorla (varsayılan: ortam değişkenlerine göre openrouter > evren > custom)",
     )
     parser.add_argument("--json", action="store_true", help="Tek soruda tam sonuç JSON'unu yazdır")
     parser.add_argument("--show-sql", action="store_true", help="Tek soruda SQL'i stderr'e yazdır")
@@ -132,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        settings: Settings = load_settings(db_path=args.db, model=args.model)
+        settings: Settings = load_settings(db_path=args.db, model=args.model, provider=args.provider)
     except ConfigError as exc:
         print(f"Hata: {exc}", file=sys.stderr)
         return 2

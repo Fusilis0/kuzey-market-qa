@@ -27,14 +27,26 @@ ve sonraki adımı anlatır. Ham veri ve tam otomatik rapor repoda: `eval/result
     koşulu sağlanmadan geçmez. Beklentisi tanımlı olmayan bir soru (ne `check` ne `expected_rows`) artık
     `refuse` sayılmaz; `unknown` kontrol tipiyle **başarısız** sayılır (yanlışlıkla geçemez).
 - **Ölçümler:** her soru için duvar saati gecikmesi (`latency_ms`), token sayıları ve tahmini maliyet
-  (`cost_usd` = token × liste fiyatı; gateway kendi `usage.cost` değerini verirse o).
-- **Koşu komutu:** `python eval/run_eval.py` → `eval/_out/report.md` + `results.json` + `scored.json`.
-  Tam koşu 41 soru, ~10.5 dakika (aşağıdaki gecikme notu).
+  (`cost_usd` = token × liste fiyatı; gateway kendi `usage.cost` değerini verirse o). Her koşu kendi
+  dosyasına yazılır: `eval/results/<sağlayıcı>_<model>_<set>.{json,md,scored.json}` (soru başına gecikme,
+  maliyet, token, deneme sayısı, durum, cevap, SQL, satırlar). Üç ölçüm seti vardır:
+  - **41 soruluk tam set** (7 örnek + 34 ek) — doğruluk ve davranış ölçümü.
+  - **25 soruluk karşılaştırma seti** (`eval/questions_compare.json`: 7 örnek + 18 ek) — farklı modelleri
+    aynı sorularla kıyaslamak için; case'in istediği "farklı modeller denenmeli" gereksinimini karşılar.
+  - **5 senaryoluk netleştirme seti** (`eval/clarify_questions.json`, `eval/run_clarify.py`) — çok turlu
+    clarify akışının canlı testi (soru → clarify → kullanıcı yanıtı → orijinal sorunun cevabı).
+- **Koşu komutları:**
+  - `python eval/run_eval.py --provider evren` → tam 41 soru (EVREN, `deepseek-v4.1-flash`).
+  - `python eval/run_eval.py --provider evren --model <model> --sample eval/data/sample_questions.json --extra eval/questions_compare.json` → 25 soruluk model karşılaştırması.
+  - `python eval/run_clarify.py --provider evren` → netleştirme takip testi.
+  - `--provider` zorunlu kılınır: ortamda OpenRouter anahtarı olsa bile ölçüm EVREN'de (veya istenen
+    sağlayıcıda) koşar; `KUZEYQA_PROVIDER` ortam değişkeni de aynı işi yapar.
+  Tam koşu 41 soru, ~10 dakika (aşağıdaki gecikme notu).
 
-## 2. Sonuçlar
+## 2. Sonuçlar — tam set (41 soru)
 
-**Model:** `deepseek-v4.1-flash` (EVREN gateway; teslim varsayılanı ile aynı model ailesi).
-**Koşu:** 2026-12-25 23:49, `eval/results/dev_run.md` / `dev_run.json`.
+**Model:** `deepseek-v4.1-flash` · **Sağlayıcı:** EVREN gateway · **Tarih:** 2026-12-26 17:56 ·
+**Dosya:** `eval/results/evren_deepseek_41q.md` / `.json` / `_scored.json`.
 
 | Seviye | Soru | Doğru | Doğruluk |
 |---|---|---|---|
@@ -46,11 +58,55 @@ ve sonraki adımı anlatır. Ham veri ve tam otomatik rapor repoda: `eval/result
 
 - **Örnek set (V1–V7): 7/7.** V1=107, V2=213, V3=7.658.155,47 TL, V4=88, V5=3.038.018,39 TL, V6 12 ay
   birebir beklenen değerler, V7 ret (sql/rows null, "yalnızca okuma" cümlesi).
-- Durum dağılımı: 30 `ok`, 8 `refuse`, 3 `clarify` (D7, D8, D9 — ölçütü tanımsız sorular).
-- **Düzeltme denemesi kullanan soru: 1** (Z5, 2 çağrı). Diğer 40 soru tek çağrıda çözüldü.
-- **Gecikme (soru başına):** ortalama 15,4 sn, medyan 11,7 sn, en uzun 93,7 sn (gateway'in yavaş
-  yanıtları; 1–2 çağrı). **Maliyet:** toplam $0,043 → soru başına ≈ $0,0011 (tahmini, liste fiyatı).
-  **Token:** soru başına ≈ 6.940 giriş, ≈ 260 çıkış (prompt şema + kurallar + örneklerden oluşuyor).
+- **Cevap alınan soru: 41/41** — 30 `ok`, 8 `refuse`, 3 `clarify` (D7, D8, D9 — ölçütü tanımsız sorular), 0 `error`.
+- **Düzeltme denemesi kullanan soru: 0** (hepsi tek çağrıda çözüldü).
+- **Gecikme (soru başına):** ortalama 14,7 sn, medyan 10,2 sn, en uzun 64,1 sn (EVREN gateway'in yanıt süresi;
+  uygulamanın kendi ek yükü < 50 ms). **Tahmini maliyet:** toplam $0,0435 → soru başına ≈ $0,0011
+  (token × liste fiyatı; EVREN ücretsiz kullanıldığı için gerçek harcama 0). **Token:** soru başına
+  ≈ 7.010 giriş, ≈ 254 çıkış (prompt şema + kurallar + örneklerden oluşuyor).
+- Önceki koşu (2026-12-25, aynı model, prompt v2): 41/41, medyan 11,7 sn, $0,043 → `eval/results/dev_run.md`.
+
+## 2b. Sonuçlar — 25 soruluk model karşılaştırması (EVREN gateway, aynı 25 soru)
+
+Aynı 25 soru (7 örnek + 18 ek) EVREN'deki dört modelle koşuldu. "Cevap alınan" = `ok`/`clarify`/`refuse`
+dönen soru sayısı; `error` = model geçerli JSON/SQL üretemedi ya da çağrı başarısız oldu. Ham dosyalar:
+`eval/results/compare25/`.
+
+| Model (EVREN) | Cevap alınan | Doğru | Doğruluk | Medyan gecikme | Düzeltme kullanan soru | Hata alan sorular |
+|---|---|---|---|---|---|---|
+| `deepseek-v4.1-flash` | **25/25** | **25/25** | **100%** | 10,6 sn | 0 | — |
+| `qwen3.8-flash-next` | 24/25 | 24/25 | 96% | 12,4 sn (en uzun 234 sn) | 1 | Z5 (JSON dışı yanıt) |
+| `gemma-4-26b-moe` | 22/25 | 22/25 | 88% | **5,2 sn** | 3 | Z2, Z3, Z5 (JSON dışı yanıt) |
+| `auto` (gateway → `qwen3-vl-30b`) | 22/25 | 22/25 | 88% | 5,1 sn | 3 | O2, Z2, Z5 |
+
+**Yorum.** Küçük/hızlı modeller kolay ve orta sorularda neredeyse kusursuz (kolay 7/7, orta 8/8 ya da 7/8)
+ve 2–3 kat hızlı; bütün hataları **zor** sorularda ve hep aynı biçimde: uzun, çok kurallı prompt'ta
+(recursive CTE'li net ciro / iade oranı / aylık net ciro) model geçerli JSON üretemiyor ya da düzeltme
+turunda kaybediyor → `error`. `deepseek-v4.1-flash` zor sorularda da tek çağrıda doğru üretiyor; gizli test
+"kolay, orta ve zor" içerdiği ve zor sorular ayırt edici olduğu için **teslim varsayılanı deepseek** kalır.
+Hız isteyen bir kullanım için `qwen3.8-flash-next` iyi bir alternatif olur (25 soruda 24/25). `auto` adı
+altında gateway bu prompt'u `qwen3-vl-30b` (bir görüntü modeli) ile yönlendirdi; bu yüzden `auto` ile
+ölçüm önerilmez (seçim deterministik değil).
+
+## 2c. Sonuçlar — netleştirme (clarify) takip akışı (canlı, EVREN deepseek, 5/5)
+
+`eval/run_clarify.py`: her senaryoda önce belirsiz soru sorulur (beklenen: `clarify`, sql/rows null), sonra
+kullanıcının yanıtı **orijinal soru + netleştirme sorusu + yanıt tek istemde birleştirilerek** gönderilir
+(beklenen: `ok` ve doğru değer). Sonuç `eval/results/clarify_evren.json`:
+
+| ID | Soru → kullanıcı yanıtı | 1. tur | Takip | Beklenen → gelen |
+|---|---|---|---|---|
+| CF1 | "2025'te en çok satış hangi kategoride oldu?" → "ürün adedi bazında" | clarify | ok | Kitap (2.944 adet) ✓ |
+| CF2 | "En iyi müşterimiz kim?" → "toplam ciroya göre, 2025" | clarify | ok | Esra Koç (176.029,12 TL) ✓ |
+| CF3 | "En çok satan ürün hangisi?" → "satılan adede göre, tüm yıl" | clarify | ok | Tarih Kitabı Mini (1.461 adet) ✓ |
+| CF4 | "İade oranı en yüksek kategori?" → "iade tutarı / ciro, 2025, alt kategoriler" | clarify | ok | Ayakkabı (%24,9) ✓ |
+| CF5 | "En iyi müşterimiz kim?" → "en çok sipariş veren, sadece teslim edilmiş" | clarify | ok | Fatma Koç (46 sipariş) ✓ |
+
+Not: CF5'in ilk denemesinde yanıt "tüm siparişler" olarak yorumlandı ve iki müşteri 49'ar siparişle başa baş
+kaldı (Buse Doğan, Fatma Koç); test beklentisi yanlıştı, modelin cevabı kurala uygundu. Senaryo "yalnızca
+teslim edilmiş" diye netleştirildi (tek anlamlı sonuç). CF4'te model ilk sıradaki kategoriyi doğru verdi;
+tabloyu (10 kategori) döndürdü — fazladan bilgi, hata değil. Bu, "clarify yanıtı birleştirilince model
+tekrar sormuyor, ilk soruyu yanıtlıyor" davranışını canlı modelde doğrular.
 
 ## 3. İlk koşu ve hata analizi
 
@@ -114,25 +170,26 @@ Not: OpenRouter `deepseek-v4.1-flash` 12/12'yi EVREN gateway'in aynı ailesinden
 da doğruladı (aynı prompt, aynı harness); EVREN ölçümü 41/41 ile tam setin tamamını kapsıyor, OpenRouter
 ölçümü teslim varsayılanının sağlayıcı bazında da çalıştığını gösteriyor.
 
-**Gecikme notu.** Ölçümdeki 11–17 sn medyan, EVREN gateway'in `deepseek-v4.1-flash` yanıt süresidir
-(tek çağrı 2–90 sn arası). Sistemin kendi ek yükü < 50 ms'dir (SQL + guard + cevap). Otomatik koşuda 41
-soru için 8–10 sn'lik çağrılar üst üste biriktiği için toplam ~10 dk sürdü; değerlendiricinin gizli
-testinde soru sayısı ve sağlayıcı hızı belirleyici olacaktır. Ücretsiz OpenRouter adayları ölçüldüğünde
-hız da aynı betikle raporlanır.
+**Gecikme notu.** Ölçümdeki 10–12 sn medyan, EVREN gateway'in `deepseek-v4.1-flash` yanıt süresidir
+(tek çağrı 2–64 sn arası; `qwen3.8-flash-next`'te en uzun tek çağrı 234 sn). Sistemin kendi ek yükü
+< 50 ms'dir (SQL + guard + cevap). Otomatik koşuda 41 soru için yanıtlar üst üste biriktiği için toplam
+~10 dk sürdü; değerlendiricinin gizli testinde soru sayısı ve sağlayıcı hızı belirleyici olacaktır.
+OpenRouter ölçümünde aynı modelin medyanı 1,6 sn idi (sağlayıcı hızı modele değil gateway'e bağlı).
 
 ## 5. Sonraki adımda ne yapardık
 
-1. **Ölçülmüş model seçimi (EVAL-02):** OpenRouter anahtarı ile ücretsiz üç adayı ve ücretli referansı
-   koştur; doğruluk, medyan gecikme, maliyet ve 429 davranışını karşılaştır → varsayılanı güncelle.
+1. **Teslim öncesi son koşu (planlanan):** proje tamamlandığında aynı 41 soru OpenRouter'daki
+   `deepseek/deepseek-v4.1-flash` ile de koşulup (≈ $0,045) EVREN sonuçlarıyla karşılaştırılacak; iki
+   sağlayıcının aynı modeli aynı sonucu veriyor mu doğrulanacak. Ücretsiz OpenRouter adayları ancak
+   kredi yüklü anahtar ya da genişletilmiş 429 backoff ile 41 soruda denenmeli.
 2. **Soru setini genişlet (60–80):** özellikle çok turlu netleştirme ("adet bazında"), tarih ifadeleri
    ("geçen ay", "Çeyrek 3"), "hariç" kalıpları, ürün adıyla arama, aylık iadeler, kupon indirimi etkisi.
    Cevaplar yine bağımsız referans SQL ile kilitlenir; her yeni hata bir sınıfa yazılır.
 3. **Kalibrasyon:** `clarify` eşiği ve `assumptions` kalitesi için ayrı bir değerlendirme (verilen
    cevabın "açık varsayım" sayılıp sayılmadığının insan/LLM hakemiyle puanlanması).
-   **Ücretsiz model stratejisi:** `particle-1:free` doğru cevaplıyor ama kredisiz anahtarda %40'a varan
-   HTTP 429 alıyor. Kredi yüklü bir anahtar alınırsa veya sağlayıcı yanıt verdiğinde yeniden deneme
-   genişletilirse (429'da daha uzun backoff, model başına çağrı aralığı) ücretsiz model teslimde
-   kullanılabilir hale gelir; bunun ölçümü 41 soruluk tam koşuyla yapılmalıdır.
+   **Hızlı model stratejisi:** `qwen3.8-flash-next` 25 soruda 24/25 ve 2,5 kat hızlı; zor sorularda
+   JSON üretemediği için varsayılan yapılmadı. Daha küçük bir prompt (örnek sayısı azaltma, kısa
+   talimat) ile zor sorulardaki JSON hatası giderilebilirse hızlı model teslimde kullanılabilir.
 4. **Güvenlik testlerini genişlet:** `WITH ... INSERT`, çoklu ifade, yorum hileleri, unicode kaçışlar,
    `ATTACH`, `PRAGMA`, prompt injection varyantları (chat geçmişine dolgu), PII sızıntı denemeleri;
    hepsi `tests/test_guard.py` + `tests/test_pipeline.py`'de çalışıyor — yeni varyantlar eklenecek.

@@ -1,0 +1,172 @@
+{
+ "date": "2026-12-26 18:44",
+ "provider": "evren",
+ "model": "deepseek-v4.1-flash",
+ "wall_s": 609.984939,
+ "passed": 5,
+ "total": 5,
+ "cases": [
+  {
+   "id": "CF1",
+   "question": "2025'te en çok satış hangi kategoride oldu?",
+   "answer": "ürün adedi bazında",
+   "first_status": "clarify",
+   "first_answer": "Kategorileri neye göre sıralamamı istersiniz: ciro (TL), satılan ürün adedi yoksa sipariş sayısı mı?",
+   "first_latency_ms": 11453,
+   "followup_status": "ok",
+   "followup_answer": "2025'te ürün adedi bazında en çok satış yapılan kategori — Kategori: Kitap, Adet: 2.944. Varsayımlar: Kategori kırılımı, ürünlerin doğrudan bağlı olduğu kategoriler (alt kategoriler) bazında yapıldı; Satış adedine iptal edilmemiş siparişler dahil edildi.",
+   "followup_sql": "SELECT c.name AS kategori, SUM(oi.quantity) AS adet FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id JOIN categories c ON c.category_id = p.category_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY c.category_id, c.name ORDER BY adet DESC, c.name ASC LIMIT 1",
+   "followup_rows": [
+    [
+     "Kitap",
+     2944
+    ]
+   ],
+   "followup_latency_ms": 60014,
+   "followup_attempts": 1,
+   "passed": true,
+   "why": ""
+  },
+  {
+   "id": "CF2",
+   "question": "En iyi müşterimiz kim?",
+   "answer": "toplam ciroya göre, 2025 yılında",
+   "first_status": "clarify",
+   "first_answer": "En iyi müşteriyi neye göre belirlememi istersiniz: en yüksek toplam ciro (TL), en çok sipariş sayısı, en çok satın alınan ürün adedi, yoksa ortalama sipariş tutarı mı?",
+   "first_latency_ms": 4390,
+   "followup_status": "ok",
+   "followup_answer": "2025 yılında toplam ciroya göre en iyi müşteri — Musteri adi: Esra Koç, Ciro: 176.029,12 TL. Varsayımlar: Ciro, iptal edilmemiş siparişlerdeki satır tutarlarının toplamıdır; iadeler düşülmedi ve kargo ücreti dahil edilmedi; Hesabını silmiş müşterilerin geçmiş siparişleri de ciroya dahil edildi.",
+   "followup_sql": "SELECT c.full_name AS musteri_adi, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY c.customer_id, c.full_name ORDER BY ciro DESC, musteri_adi ASC LIMIT 1",
+   "followup_rows": [
+    [
+     "Esra Koç",
+     176029.12
+    ]
+   ],
+   "followup_latency_ms": 57453,
+   "followup_attempts": 1,
+   "passed": true,
+   "why": ""
+  },
+  {
+   "id": "CF3",
+   "question": "En çok satan ürün hangisi?",
+   "answer": "satılan ürün adedine göre, tüm yıl",
+   "first_status": "clarify",
+   "first_answer": "En çok satan ürünü hangi ölçüte göre belirlememi istersiniz: satılan adet (quantity) mı, ciro (TL) mı, yoksa sipariş sayısı mı?",
+   "first_latency_ms": 16860,
+   "followup_status": "ok",
+   "followup_answer": "En çok satılan ürün (adet, 2025) — Urun adi: Tarih Kitabı Mini, Adet: 1.461. Varsayımlar: \"Tüm yıl\" 2025 yılı olarak alındı; İptal edilen siparişler hariç tutuldu.",
+   "followup_sql": "SELECT p.name AS urun_adi, SUM(oi.quantity) AS adet FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY p.product_id, p.name ORDER BY adet DESC, p.name ASC LIMIT 1",
+   "followup_rows": [
+    [
+     "Tarih Kitabı Mini",
+     1461
+    ]
+   ],
+   "followup_latency_ms": 38389,
+   "followup_attempts": 1,
+   "passed": true,
+   "why": ""
+  },
+  {
+   "id": "CF4",
+   "question": "İade oranı en yüksek kategori hangisi?",
+   "answer": "iade tutarının ciroya oranı olarak, 2025, alt kategoriler bazında",
+   "first_status": "clarify",
+   "first_answer": "İade oranını neye göre hesaplamamı istersiniz: iade tutarının (TL) ciroya oranı mı, iade edilen ürün adedinin satılan adede oranı mı, yoksa iade işlemi sayısının sipariş sayısına oranı mı?",
+   "first_latency_ms": 4171,
+   "followup_status": "ok",
+   "followup_answer": "2025 iade oranı (iade tutarı / ciro) en yüksek alt kategori (10 kayıt):\n- Ayakkabı | 767.746,51 TL | 190.787,89 TL | %24,9\n- Kadın Giyim | 563.088,21 TL | 94.421,81 TL | %16,8\n- Erkek Giyim | 938.657,54 TL | 149.296,35 TL | %15,9\n- Dekorasyon | 630.530,52 TL | 46.042,20 TL | %7,3\n- Aksesuar | 823.630,03 TL | 51.291,66 TL | %6,2\n- Telefon | 1.219.563,36 TL | 72.273,58 TL | %5,9\n- Mutfak | 801.867,86 TL | 36.028,03 TL | %4,5\n- Bilgisayar | 994.825,00 TL | 30.890,98 TL | %3,1\n- Kozmetik | 528.704,90 TL | 15.089,74 TL | %2,9\n- Kitap | 389.541,54 TL | 4.533,96 TL | %1,2 Varsayımlar: İade oranı, iade tutarının (TL) ciroya oranı olarak hesaplandı; Ciro, iptal edilmemiş siparişlerin satır toplamıdır (kargo hariç); iadeler cirodan düşülmedi; Ciro 2025 sipariş tarihine (Türkiye saati), iadeler 2025 iade tarihine (return_date) göre döneme dahil edildi; Kırılım, ürünü doğrudan bağlı olan alt kategoriler bazında yapıldı.",
+   "followup_sql": "WITH kategoriler AS (SELECT category_id, name FROM categories WHERE tr_norm(name) IN (tr_norm('Aksesuar'), tr_norm('Ayakkabı'), tr_norm('Bilgisayar'), tr_norm('Dekorasyon'), tr_norm('Erkek Giyim'), tr_norm('Kadın Giyim'), tr_norm('Kitap'), tr_norm('Kozmetik'), tr_norm('Mutfak'), tr_norm('Telefon'))), ciro AS (SELECT p.category_id AS category_id, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS c FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY p.category_id), iade AS (SELECT p.category_id AS category_id, SUM(r.refund_amount) AS i FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN products p ON p.product_id = oi.product_id WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01' GROUP BY p.category_id) SELECT k.name AS kategori, ROUND(COALESCE(ci.c, 0), 2) AS ciro, ROUND(COALESCE(ia.i, 0), 2) AS iade_tutari, ROUND(100.0 * COALESCE(ia.i, 0) / NULLIF(ci.c, 0), 1) AS yuzde FROM kategoriler k LEFT JOIN ciro ci ON ci.category_id = k.category_id LEFT JOIN iade ia ON ia.category_id = k.category_id ORDER BY yuzde DESC, k.name ASC",
+   "followup_rows": [
+    [
+     "Ayakkabı",
+     767746.51,
+     190787.89,
+     24.9
+    ],
+    [
+     "Kadın Giyim",
+     563088.21,
+     94421.81,
+     16.8
+    ],
+    [
+     "Erkek Giyim",
+     938657.54,
+     149296.35,
+     15.9
+    ],
+    [
+     "Dekorasyon",
+     630530.52,
+     46042.2,
+     7.3
+    ],
+    [
+     "Aksesuar",
+     823630.03,
+     51291.66,
+     6.2
+    ],
+    [
+     "Telefon",
+     1219563.36,
+     72273.58,
+     5.9
+    ],
+    [
+     "Mutfak",
+     801867.86,
+     36028.03,
+     4.5
+    ],
+    [
+     "Bilgisayar",
+     994825.0,
+     30890.98,
+     3.1
+    ],
+    [
+     "Kozmetik",
+     528704.9,
+     15089.74,
+     2.9
+    ],
+    [
+     "Kitap",
+     389541.54,
+     4533.96,
+     1.2
+    ]
+   ],
+   "followup_latency_ms": 360359,
+   "followup_attempts": 2,
+   "passed": true,
+   "why": ""
+  },
+  {
+   "id": "CF5",
+   "question": "En iyi müşterimiz kim?",
+   "answer": "en çok sipariş veren müşteri, sadece teslim edilmiş siparişler",
+   "first_status": "clarify",
+   "first_answer": "En iyi müşteriyi hangi ölçüte göre belirlememi istersiniz: en yüksek ciro (TL), en çok sipariş sayısı, en çok satın alınan ürün adedi, yoksa en yüksek net ciro (iadeler düşülmüş) mi?",
+   "first_latency_ms": 26843,
+   "followup_status": "ok",
+   "followup_answer": "En çok teslim edilmiş siparişi olan müşteri — Customer id: 91, Musteri adi: Fatma Koç, Siparis sayisi: 46. Varsayımlar: Sıralama yalnızca 'delivered' durumundaki siparişler sayılarak yapıldı; Hesabını silmiş müşteriler değerlendirmeye dahil edilmedi.",
+   "followup_sql": "SELECT c.customer_id, c.full_name AS musteri_adi, COUNT(*) AS siparis_sayisi FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.status = 'delivered' AND c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY siparis_sayisi DESC, musteri_adi ASC LIMIT 1",
+   "followup_rows": [
+    [
+     91,
+     "Fatma Koç",
+     46
+    ]
+   ],
+   "followup_latency_ms": 30031,
+   "followup_attempts": 1,
+   "passed": true,
+   "why": ""
+  }
+ ]
+}

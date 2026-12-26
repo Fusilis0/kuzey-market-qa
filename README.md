@@ -45,7 +45,8 @@ Toplu çalıştırma (`questions.json`: `[{"id": "Q1", "question": "..."}]`):
 python ask.py --db eval/data/ecommerce_dev.db --batch questions.json --out results.json
 ```
 
-Sohbet modu (bonus):
+Sohbet modu (bonus). Asistan netleştirme sorusu sorarsa sonraki satıra yanıtınızı yazın; orijinal soruyla
+birleştirilip tek istemde modele verilir. Yeni bir soruya geçmek için `iptal` yazın:
 
 ```bash
 python ask.py --db eval/data/ecommerce_dev.db --chat
@@ -62,11 +63,22 @@ En kolayı (Windows): proje klasöründeki **`web.cmd`** dosyasına çift tıkla
 tarayıcıyı `http://127.0.0.1:8765` adresinde açar. Pencere açık kaldığı sürece çalışır; kapatmak için
 pencereyi kapatın. Port doluysa `web.cmd --port 8766` yazın.
 
-Sayfanın üstündeki **"Bağlantı: API anahtarı kaynağı"** paneli, ortamda anahtar yoksa bile test edenin
-sağlayıcıyı seçip (OpenRouter / EVREN / özel OpenAI-uyumlu uç + isteğe bağlı model ve uç adresi) anahtarı
-yapıştırmasına izin verir. Anahtar yalnızca web sunucusunun **belleğinde** o oturum için tutulur; diske
-yazılmaz, loglanmaz, sayfaya geri gönderilmez (`GET /api/status` anahtarı asla döndürmez). Yanlış anahtar
-ilk soruda net bir mesajla görünür ("API anahtarı reddedildi (HTTP 401)").
+Sayfanın özellikleri:
+
+- **Bağlantı paneli ("API anahtarı kaynağı"):** ortamda anahtar yoksa bile test eden sağlayıcıyı seçip
+  (OpenRouter / EVREN / özel OpenAI-uyumlu uç) anahtarı yapıştırır. OpenRouter ve EVREN için **model bir
+  açılır listedir** (OpenRouter: `deepseek/deepseek-v4.1-flash` + ücretsiz adaylar; EVREN:
+  `deepseek-v4.1-flash`, `qwen3.8-flash-next`, `gemma-4-26b-moe`, `auto`); uç adresi sunucudaki tablodan
+  gelir, istemci değiştiremez. Özel uçta uç adresi ve model **serbest metin** kutusudur. Anahtar yalnızca
+  web sunucusunun **belleğinde** tutulur; diske yazılmaz, loglanmaz, sayfaya geri gönderilmez
+  (`GET /api/status` anahtarı asla döndürmez). Yanlış anahtar ilk soruda net bir mesajla görünür.
+- **Netleştirme pill'i:** asistan `clarify` ile cevap verirse soru kutusunun başına, orijinal soruyu
+  gösteren bir etiket eklenir. O an yazdığınız metin, orijinal soru + asistanın netleştirme sorusu +
+  yanıtınız **tek bir isteme** birleştirilerek gönderilir; model ilk soruyu yanıtlar (tekrar sormaz).
+  Etiketteki `×` netleştirmeyi iptal eder ve yazdığınız metin yeni, bağımsız bir soru olarak gider.
+- **Açık/koyu tema:** sağ üstteki güneş/ay düğmesi temayı değiştirir; seçim tarayıcıda saklanır
+  (`localStorage`), ilk açılışta sistem tercihi kullanılır. Koyu tema ARCA9 nötrleri + `#97acc8`
+  (Sanzo Wada 139 Salvia Blue) aksanı; tüm metin çiftleri WCAG AA ≥ 4,5:1 (ölçümler `docs/design/web.md`).
 
 Örnek veritabanı bu repoda `eval/data/ecommerce_dev.db` altındadır (sentetik veri).
 
@@ -80,9 +92,12 @@ Sistem **OpenAI-uyumlu** herhangi bir uçla çalışır; sağlayıcı ortam değ
 | 2 | `EVREN_API_KEY` | EVREN gateway (geliştirme) | `deepseek-v4.1-flash` |
 | 3 | `LLM_API_KEY` + `LLM_MODEL` + `LLM_BASE_URL` | herhangi bir OpenAI-uyumlu uç (Ollama, vLLM, LM Studio…) | `LLM_MODEL` |
 
-İsteğe bağlı: `KUZEYQA_MODEL` (modeli ez), `KUZEYQA_BASE_URL` (uç adresi), `KUZEYQA_DB` (`--db` yoksa),
-`KUZEYQA_MAX_ROWS` (200), `KUZEYQA_QUERY_TIMEOUT_S` (8), `KUZEYQA_MAX_REPAIRS` (2). Tam liste:
-[`.env.example`](.env.example) (değerler boş; `.env` dosyası git-ignored'dır).
+İsteğe bağlı: `KUZEYQA_PROVIDER` (`evren` / `openrouter` / `custom` — başka sağlayıcının anahtarı da
+ortamda olsa bile seçileni zorlar; aynısı `ask.py --provider evren`), `KUZEYQA_MODEL` (modeli ez),
+`KUZEYQA_BASE_URL` (uç adresi), `KUZEYQA_DB` (`--db` yoksa), `KUZEYQA_MAX_ROWS` (200),
+`KUZEYQA_QUERY_TIMEOUT_S` (8), `KUZEYQA_MAX_REPAIRS` (2). Tam liste: [`.env.example`](.env.example)
+(değerler boş; `.env` dosyası git-ignored'dır). Örnek: iki anahtar da tanımlıyken EVREN'de (ücretsiz)
+çalışmak için `python ask.py --provider evren --db ... --question "..."`.
 
 **Gizli testi nasıl çalıştıracağız (değerlendirici için):** anahtarı kendi kabuğunuzda `OPENROUTER_API_KEY`
 olarak ayarlayın ve CLI'ı verdiğiniz yolla çağırın:
@@ -138,7 +153,7 @@ src/kuzeyqa/
   answer.py       deterministik cevap üretici (TR sayı/TL/tarih biçimi, varsayım ekleme, e-posta maskeleme)
   web.py          tek sayfalık web arayüzü (bonus) başlatıcı
 eval/             soru setleri + otomatik değerlendirme koşucusu (run_eval.py)
-tests/            125 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, web
+tests/            143 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, web
 ```
 
 **Akış (soru başına 1 LLM çağrısı; hata olursa +1/+2 düzeltme çağrısı):**
@@ -159,7 +174,11 @@ tests/            125 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, we
 6. **Netleştirme (clarify):** iş kurallarının tanımlamadığı ölçütler ("en iyi müşteri", "en çok satan",
    "iade oranı" tanımsız) için kısa bir soru sorulur, SQL çalıştırılmaz. Kuralların tanımladığı durumlarda
    sorulmaz; tanım uygulanır ve `assumptions` içinde **açıkça** yazılır (ör. "Sipariş sayısına tüm durumlar,
-   iptal edilenler dahildir.").
+   iptal edilenler dahildir."). **Takip turu:** kullanıcı netleştirme sorusunu yanıtladığında (web'de
+   pill ile, `--chat`'te sonraki satırda, API'de `clarification: [{question, answer}]`), orijinal soru +
+   asistanın netleştirme sorusu + kullanıcının yanıtı **tek bir kullanıcı mesajında** birleştirilir
+   (`prompt.build_user_message`); model ilk soruyu yanıtlar, aynı şeyi tekrar sormaz. `results.json`'daki
+   `question` daima orijinal sorudur. Canlı test: `eval/run_clarify.py` (5/5, `EVALUATION.md §2c`).
 
 ### Güvenlik katmanı (prompt'a bırakılmaz)
 
@@ -195,10 +214,18 @@ testleri `tests/test_guard.py` (48 test) ve `tests/test_pipeline.py` içindedir.
 satırları/beklenen davranışı karşılaştırır, gecikme–maliyet–token toplar ve raporu yazar:
 
 ```bash
-python eval/run_eval.py                                   # tam koşu → eval/_out/report.md
-python eval/run_eval.py --ids V1,V7,O1,Z2                 # alt küme
-python eval/run_eval.py --model z-ai/glm-5.3:free         # başka modelle
+python eval/run_eval.py --provider evren                             # tam 41 soru (EVREN, deepseek-v4.1-flash)
+python eval/run_eval.py --ids V1,V7,O1,Z2 --provider evren           # alt küme
+python eval/run_eval.py --provider evren --model qwen3.8-flash-next \
+  --sample eval/data/sample_questions.json --extra eval/questions_compare.json   # 25 soruluk model karşılaştırması
+python eval/run_clarify.py --provider evren                          # netleştirme takip akışı (5 senaryo)
 ```
+
+Üç set vardır: **41 soruluk tam set** (doğruluk), **25 soruluk karşılaştırma seti**
+(`eval/questions_compare.json`: 7 örnek + 18 ek; farklı modeller aynı sorularla), **5 senaryoluk netleştirme
+seti** (`eval/clarify_questions.json`: soru → clarify → kullanıcı yanıtı → orijinal sorunun cevabı).
+`--provider` / `KUZEYQA_PROVIDER` ortamda OpenRouter anahtarı olsa bile ölçümü EVREN'de koşturur. Her koşu
+`eval/results/` altına ayrı dosya yazar (soru başına gecikme, maliyet, token, deneme, durum, cevap, SQL).
 
 Sonuçlar, hata sınıfları, model karşılaştırması ve sonraki adımlar: **[`EVALUATION.md`](EVALUATION.md)**.
 
@@ -210,7 +237,7 @@ Sonuçlar, hata sınıfları, model karşılaştırması ve sonraki adımlar: **
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest -q                # 125 test: guard, pipeline (senaryolu sahte LLM), CLI (yerel stub HTTP), web, answer, config, retrieval
+python -m pytest -q                # 143 test: guard, pipeline (senaryolu sahte LLM), CLI (yerel stub HTTP), web, answer, config, retrieval
 python -m ruff check . && python -m ruff format --check .
 python -m mypy src
 ```
@@ -223,8 +250,10 @@ konuşur; yalnız gerçek modelle koşan değerlendirme `eval/run_eval.py`'dir.
 - **Gecikme:** ölçülen geliştirme gateway'i `deepseek-v4.1-flash`'ta soru başına medyan ~12 sn (ortalama ~15 sn, en uzun ~94 sn; son koşu). Darboğaz modelin kendisi; azaltmak için: küçük/fast model varyantı
   (OpenRouter'da aynı modelde medyan 1,6 sn ölçüldü; yavaşlık EVREN gateway'ine özgü), düşük `max_tokens`,
   şema budama. Ücretsiz modellerde kredisiz anahtarın 429 limiti ayrı bir risk (EVALUATION.md §4).
-- **Netleştirme çok adımlı diyalog değil:** `--batch`/`--question` tek soruluk; clarify cevabı verildikten
-  sonra kullanıcı soruyu netleştirilmiş haliyle tekrar sorar (`--chat` aynı şekilde).
+- **Netleştirme takibi web ve `--chat` içindir:** `--batch`/`--question` tek soruluktur (gizli test için);
+  takip turu yalnız web arayüzünde (pill) ve `--chat`'te vardır; Python API'sinde
+  `engine.ask(soru, clarification=[...])` ile yapılır. Model yanıtı yine `clarify` dönerse akış bir tur daha
+  tekrarlanabilir (önceki yanıtlar birikir).
 - **"İade oranı" tanımı** (adet mi, tutar mı, hangi dönem) soruda yazılı değilse netleştirme sorusu
   döner; test setindeki zor soruda tanım soruda verilmiştir.
 - **Kategori zorunlu yaprak varsayımı:** "hangi kategori" sorusunda yaprak kategoriler karşılaştırılır;
@@ -234,9 +263,11 @@ konuşur; yalnız gerçek modelle koşan değerlendirme `eval/run_eval.py`'dir.
   başlık biçimine çevrilir (`samsun` → `Samsun`) ama `İstanbul` gibi noktalı harfler istisna listesine
   dayanır.
 - **Çok büyük sonuç listeleri** ilk 200 satırla sınırlanır ve cevaba "İlk 200 kayıt gösteriliyor." eklenir.
-- **Tek sağlayıcı varsayımı:** aynı anda birden çok sağlayıcı yok; biri seçilir. Fiyat tablosu yalnız
-  bilinen modeller içindir, bilinmeyen modelde `cost_usd` sağlayıcının `usage.cost` alanından gelir
-  (yoksa `null`).
+- **Tek sağlayıcı varsayımı:** istek başına tek sağlayıcı/model kullanılır (varsayılan öncelik OpenRouter >
+  EVREN > özel; `--provider` / `KUZEYQA_PROVIDER` zorlar). Web arayüzünde model listesi sabit bir listedir
+  (`config.EVREN_MODELS` / `OPENROUTER_MODELS`); EVREN'e yeni model eklenirse liste güncellenmelidir
+  (otomatik `/models` keşfi yoktur). Fiyat tablosu yalnız bilinen modeller içindir, bilinmeyen modelde
+  `cost_usd` sağlayıcının `usage.cost` alanından gelir (yoksa `null`).
 - **Ölçüm maliyeti** tahminidir (token × liste fiyatı); EVREN gateway'in kendi `usage.cost` değeri varsa o
   kullanılır.
 
