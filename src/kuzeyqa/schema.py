@@ -230,6 +230,21 @@ def _category_tree(db: Database | None) -> str:
     return "\n".join(lines)
 
 
+def _leaf_categories(db: Database | None) -> list[str]:
+    """Categories that have products directly attached (read from the actual database, not hard-coded)."""
+    if db is None:
+        return []
+    try:
+        rows = db.conn.execute(
+            "SELECT c.name, COUNT(p.product_id) AS n FROM categories c "
+            "JOIN products p ON p.category_id = c.category_id GROUP BY c.category_id, c.name "
+            "HAVING n > 0 ORDER BY c.name"
+        ).fetchall()
+    except Exception:  # noqa: BLE001 - schema hints are best-effort; the prompt still works without them
+        return []
+    return [str(r[0]) for r in rows]
+
+
 def schema_block(tables: set[str], db: Database | None) -> str:
     parts: list[str] = []
     for table in ALL_TABLES:
@@ -241,6 +256,12 @@ def schema_block(tables: set[str], db: Database | None) -> str:
         if tree:
             block += (
                 "\n\nKATEGORİ AĞACI (parent -> child; ürünler çoğunlukla alt kategorilere bağlıdır):\n" + tree
+            )
+        leaves = _leaf_categories(db)
+        if leaves:
+            block += (
+                "\n\nÜrünü doğrudan bağlı olan kategoriler (yaprak kategoriler; kategori kırılımı/karşılaştırmasında "
+                "bunlar kullanılır): " + ", ".join(leaves)
             )
     if "orders" in tables and db is not None:
         statuses = db.order_statuses()

@@ -82,10 +82,10 @@ SQL_GUIDANCE = """## SQL yazım kuralları
     SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id
   ) ... WHERE p.category_id IN (SELECT category_id FROM sub)
 - Kategori KIRILIMI/karşılaştırması ("hangi kategori", "kategorilere göre") isteniyorsa, ürünlerin doğrudan
-  bağlı olduğu kategoriler kullanılır (yaprak kategoriler: Kozmetik, Kitap, Telefon, Bilgisayar, Aksesuar,
-  Mutfak, Dekorasyon, Kadın Giyim, Erkek Giyim, Ayakkabı). Üç kök kategori (Elektronik, Ev & Yaşam, Moda)
-  yalnızca "ana kategori / üst kategori" açıkça denirse kullanılır; onlar da alt kategorileri toplanarak.
-  Çıktıda kategori adı için c.name (yaprak kategori) sütununu kullan.
+  bağlı olduğu kategoriler kullanılır; hangileri olduğu şemadaki KATEGORİ AĞACI bölümünde "ürünü olan
+  kategoriler" olarak listelenir (her veritabanında değişebilir; listeyi oradan oku). Alt kategorisi olan
+  kök kategoriler (ör. Elektronik, Ev & Yaşam, Moda) ancak "ana kategori / üst kategori" açıkça denirse
+  kullanılır; o zaman alt kategorileri toplanır. Çıktıda kategori adı için c.name sütununu kullan.
 - Kategori/ürün bazlı NET CİRO: o kategorideki (alt kategoriler dahil) ya da o üründeki satırların cirosu eksi
   aynı satırlara ait iadeler (returns.order_item_id → order_items → products → categories). Başka
   kategorilerin iadelerini düşme; net ciro sorusunda clarify ETME, bu tanımı uygula ve varsayımda belirt.
