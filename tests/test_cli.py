@@ -96,6 +96,7 @@ def run_cli(args: list[str], *, stdin: str | None = None, timeout: int = 90) -> 
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
+    env["KUZEYQA_NO_DOTENV"] = "1"
     proc = subprocess.run(
         [sys.executable, str(ROOT / "ask.py"), *args],
         capture_output=True,
@@ -266,6 +267,7 @@ def test_db_path_is_not_hardcoded(stub, tmp_path: Path) -> None:
     """The same CLI works from another working directory with an absolute --db path."""
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
+    env["KUZEYQA_NO_DOTENV"] = "1"
     proc = subprocess.run(
         [
             sys.executable,

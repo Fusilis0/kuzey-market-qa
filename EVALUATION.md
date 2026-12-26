@@ -84,27 +84,35 @@ denemesiyle `ok` (Ayakkabı, %24,9).
 belirsizliği, (e) kategori/ürün gibi düzey uyumsuzluğu, (f) biçim (sayı/tarih), (g) davranış (ret,
 netleştirme, PII, injection). İlk koşudaki iki hata (d) ve (e)'dir; (a), (b), (c), (f), (g)'de hata yok.
 
-## 4. Model karşılaştırması (EVAL-02 durumu)
+## 4. Model karşılaştırması (EVAL-02, OpenRouter ile ölçüldü)
 
-| Model | Durum | Doğruluk | Not |
-|---|---|---|---|
-| `deepseek-v4.1-flash` (EVREN gateway) | **ölçüldü** | 41/41 (%100), ilk koşu 39/41 | Teslim varsayılanı (`deepseek/deepseek-v4.1-flash` OpenRouter'da aynı aile, liste fiyatı $0.13/$0.59 per 1M) |
-| `z-ai/glm-5.3:free` (OpenRouter) | **ölçülmedi** | — | Ücretsiz aday; OpenRouter anahtarı geliştirme sırasında yoktu (görev SETUP-02, insan) |
-| `google/gemma-4-31b-it:free` | **ölçülmedi** | — | 31B sınıfı; Türkçe + kurallı prompt'ta doğruluk riski yüksek |
-| `nvidia/nemotron-3-ultra-550b-a55b:free` | **ölçülmedi** | — | Büyük model; ücretsiz katmanda günlük istek limiti dar olabilir |
+OpenRouter anahtarı (kredisiz / ücretsiz katman) gelince 12 soruluk zorlayıcı alt küme
+(V2, V3, V5, V6, O1, O4, O6, Z1, Z2, Z3, Z5, D7 — UTC+3, alt kategori, net ciro, aylık seriler, iade oranı,
+netleştirme) aynı harness ile koşuldu. Ham sonuçlar `eval/results/openrouter_*_12q.{json,md}`.
 
-Neden ölçülemeyen modeli varsayılan yapmadık: gizli test doğruluğu %30 ağırlıkta; ölçülmemiş bir modeli
-varsayılan yapmak tahmin olurdu (karar: `DECISIONS.md`, 2026-12-25 güncellemesi). Ücretsiz adaylardan biri
-doğruluk çubuğunu geçerse (41 soruda ≥40/41 ve istek limiti 30+ soruluk koşuyu kaldırıyor) varsayılan
-`src/kuzeyqa/config.py → OPENROUTER_DEFAULT_MODEL` satırından değiştirilir ve README güncellenir.
-Ölçüm komutu hazır:
+| Model (OpenRouter) | Çağrıya cevap | Doğru | Gecikme (medyan) | Soru başı maliyet | Not |
+|---|---|---|---|---|---|
+| `deepseek/deepseek-v4.1-flash` (ücretli) | 12/12 | **12/12 (%100)** | 1,6 sn (en uzun 9,7 sn) | ≈ $0,0011 (12 soru $0,0135) | 11 soru tek çağrı, Z5 bir düzeltmeyle; **teslim varsayılanı** |
+| `particle-ai/particle-1:free` | 7/12 (5 istek **HTTP 429**) | cevap verdiği 7/7 (%100) | 3–17 sn | $0 | Doğruluk iyi; **kredisiz anahtarda upstream istek limiti** koşuyu yarıda kesiyor |
+| `recursive/flint-v1.1:free` | 12/12 ama 10'u okunamaz | 2/12 (%16,7) | ~35 sn+ | $0 | Uzun prompt'ta JSON dışı / boş yanıt; düzeltme çağrıları da başarısız |
+| `z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free` | 0 | — | — | — | Kredisiz anahtarda upstream 429; `nemotron-3-ultra` 404 (sağlayıcıda yok). Katalogdaki diğer `:free` modeller (glm-5.3, gemma-4-26b, nemotron-3.5-*) de aynı 429/boş yanıt duvarına çarptı |
+
+**Karar:** teslim varsayılanı **`deepseek/deepseek-v4.1-flash`** kalır. Gerekçe: (1) ücretsiz katmanda
+kredisiz anahtarın upstream 429 limiti 12 soruluk alt kümede bile 5 soruyu düşürüyor — 30+ soruluk gizli testte
+koşuyu ortada keser; (2) `particle-1:free` cevap verdiğinde doğru çalışıyor, ama çağrıların %40'ına cevap
+alamıyoruz; (3) ücretli model 12/12, medyan 1,6 sn ve soru başı ≈ $0,001 (41 soruluk tam koşu ≈ $0,04).
+
+İsteyen ücretsiz modeli tek komutla deneyebilir (anahtar gelince tüm 41 soruyla):
 
 ```bash
+python eval/run_eval.py --model particle-ai/particle-1:free
 python eval/run_eval.py --model z-ai/glm-5.3:free
-python eval/run_eval.py --model google/gemma-4-31b-it:free
-python eval/run_eval.py --model nvidia/nemotron-3-ultra-550b-a55b:free
-python eval/run_eval.py --model deepseek/deepseek-v4.1-flash     # OpenRouter ücretli referans
+python eval/run_eval.py --model deepseek/deepseek-v4.1-flash
 ```
+
+Not: OpenRouter `deepseek-v4.1-flash` 12/12'yi EVREN gateway'in aynı ailesinden bağımsız ikinci bir sağlayıcıda
+da doğruladı (aynı prompt, aynı harness); EVREN ölçümü 41/41 ile tam setin tamamını kapsıyor, OpenRouter
+ölçümü teslim varsayılanının sağlayıcı bazında da çalıştığını gösteriyor.
 
 **Gecikme notu.** Ölçümdeki 11–17 sn medyan, EVREN gateway'in `deepseek-v4.1-flash` yanıt süresidir
 (tek çağrı 2–90 sn arası). Sistemin kendi ek yükü < 50 ms'dir (SQL + guard + cevap). Otomatik koşuda 41
@@ -121,6 +129,10 @@ hız da aynı betikle raporlanır.
    Cevaplar yine bağımsız referans SQL ile kilitlenir; her yeni hata bir sınıfa yazılır.
 3. **Kalibrasyon:** `clarify` eşiği ve `assumptions` kalitesi için ayrı bir değerlendirme (verilen
    cevabın "açık varsayım" sayılıp sayılmadığının insan/LLM hakemiyle puanlanması).
+   **Ücretsiz model stratejisi:** `particle-1:free` doğru cevaplıyor ama kredisiz anahtarda %40'a varan
+   HTTP 429 alıyor. Kredi yüklü bir anahtar alınırsa veya sağlayıcı yanıt verdiğinde yeniden deneme
+   genişletilirse (429'da daha uzun backoff, model başına çağrı aralığı) ücretsiz model teslimde
+   kullanılabilir hale gelir; bunun ölçümü 41 soruluk tam koşuyla yapılmalıdır.
 4. **Güvenlik testlerini genişlet:** `WITH ... INSERT`, çoklu ifade, yorum hileleri, unicode kaçışlar,
    `ATTACH`, `PRAGMA`, prompt injection varyantları (chat geçmişine dolgu), PII sızıntı denemeleri;
    hepsi `tests/test_guard.py` + `tests/test_pipeline.py`'de çalışıyor — yeni varyantlar eklenecek.

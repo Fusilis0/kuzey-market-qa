@@ -1,0 +1,384 @@
+[
+  {
+    "id": "V2",
+    "question": "2025 yılında kaç sipariş iptal edildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE o.status = 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        213
+      ]
+    ],
+    "answer": "2025 yılında iptal edilen sipariş sayısı: 213.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 1468,
+    "cost_usd": 0.001006,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 6564,
+    "completion_tokens": 258
+  },
+  {
+    "id": "V3",
+    "question": "2025 yılının toplam cirosu ne kadar?",
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        7658155.47
+      ]
+    ],
+    "answer": "2025 toplam cirosu: 7.658.155,47 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 2063,
+    "cost_usd": 0.000364,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7046,
+    "completion_tokens": 430
+  },
+  {
+    "id": "V5",
+    "question": "Elektronik kategorisinin (alt kategoriler dahil) 2025 cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        3038018.39
+      ]
+    ],
+    "answer": "Elektronik kategorisi 2025 cirosu: 3.038.018,39 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 1061,
+    "cost_usd": 0.001014,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7054,
+    "completion_tokens": 248
+  },
+  {
+    "id": "V6",
+    "question": "2025 yılında aylara göre ciro nasıl dağıldı?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        430492.71
+      ],
+      [
+        "2025-02",
+        418116.21
+      ],
+      [
+        "2025-03",
+        612534.41
+      ],
+      [
+        "2025-04",
+        606007.82
+      ],
+      [
+        "2025-05",
+        569452.5
+      ],
+      [
+        "2025-06",
+        558949.25
+      ],
+      [
+        "2025-07",
+        609242.36
+      ],
+      [
+        "2025-08",
+        721959.91
+      ],
+      [
+        "2025-09",
+        654490.92
+      ],
+      [
+        "2025-10",
+        723694.41
+      ],
+      [
+        "2025-11",
+        903496.39
+      ],
+      [
+        "2025-12",
+        849718.58
+      ]
+    ],
+    "answer": "2025 aylık ciro dağılımı: Ocak 2025: 430.492,71 TL; Şubat 2025: 418.116,21 TL; Mart 2025: 612.534,41 TL; Nisan 2025: 606.007,82 TL; Mayıs 2025: 569.452,50 TL; Haziran 2025: 558.949,25 TL; Temmuz 2025: 609.242,36 TL; Ağustos 2025: 721.959,91 TL; Eylül 2025: 654.490,92 TL; Ekim 2025: 723.694,41 TL; Kasım 2025: 903.496,39 TL; Aralık 2025: 849.718,58 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 1234,
+    "cost_usd": 0.001109,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7099,
+    "completion_tokens": 221
+  },
+  {
+    "id": "O1",
+    "question": "2025 yılının net cirosu ne kadar?",
+    "sql": "SELECT ROUND((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00') - (SELECT COALESCE(SUM(r.refund_amount), 0) FROM returns r WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01'), 2) AS net_ciro",
+    "rows": [
+      [
+        6967499.27
+      ]
+    ],
+    "answer": "2025 net cirosu: 6.967.499,27 TL. Varsayım: İadeler iade tarihine (return_date) göre döneme dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "İadeler iade tarihine (return_date) göre döneme dahil edildi."
+    ],
+    "latency_ms": 1625,
+    "cost_usd": 0.000203,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7024,
+    "completion_tokens": 272
+  },
+  {
+    "id": "O4",
+    "question": "2025 yılında hangi ay en yüksek ciro yaptı?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ciro DESC LIMIT 1",
+    "rows": [
+      [
+        "2025-11",
+        903496.39
+      ]
+    ],
+    "answer": "2025 en yüksek ciro yapan ay — Ay: Kasım 2025, Ciro: 903.496,39 TL.",
+    "status": "ok",
+    "assumptions": [],
+    "latency_ms": 1343,
+    "cost_usd": 0.000324,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7060,
+    "completion_tokens": 409
+  },
+  {
+    "id": "O6",
+    "question": "2025 yılında ciroya göre en çok satış yapılan şehir hangisi?",
+    "sql": "SELECT tr_city(c.city) AS sehir, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' AND tr_city(c.city) IS NOT NULL AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY tr_city(c.city) ORDER BY ciro DESC, sehir ASC LIMIT 1",
+    "rows": [
+      [
+        "İstanbul",
+        2688350.61
+      ]
+    ],
+    "answer": "2025'te ciroya göre en çok satış yapılan şehir — Sehir: İstanbul, Ciro: 2.688.350,61 TL. Varsayımlar: Ciro, iptal edilmemiş siparişlerin satır toplamıdır (iadeler düşülmedi); Şehir adları standartlaştırılarak birleştirildi.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iptal edilmemiş siparişlerin satır toplamıdır (iadeler düşülmedi).",
+      "Şehir adları standartlaştırılarak birleştirildi."
+    ],
+    "latency_ms": 2077,
+    "cost_usd": 0.000382,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7066,
+    "completion_tokens": 602
+  },
+  {
+    "id": "Z1",
+    "question": "2025 yılında aylık sipariş sayısı dağılımı nasıl?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, COUNT(*) AS siparis_sayisi FROM orders o WHERE datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        156
+      ],
+      [
+        "2025-02",
+        148
+      ],
+      [
+        "2025-03",
+        199
+      ],
+      [
+        "2025-04",
+        180
+      ],
+      [
+        "2025-05",
+        215
+      ],
+      [
+        "2025-06",
+        217
+      ],
+      [
+        "2025-07",
+        227
+      ],
+      [
+        "2025-08",
+        234
+      ],
+      [
+        "2025-09",
+        245
+      ],
+      [
+        "2025-10",
+        282
+      ],
+      [
+        "2025-11",
+        378
+      ],
+      [
+        "2025-12",
+        369
+      ]
+    ],
+    "answer": "2025 aylık sipariş sayısı dağılımı: Ocak 2025: 156; Şubat 2025: 148; Mart 2025: 199; Nisan 2025: 180; Mayıs 2025: 215; Haziran 2025: 217; Temmuz 2025: 227; Ağustos 2025: 234; Eylül 2025: 245; Ekim 2025: 282; Kasım 2025: 378; Aralık 2025: 369. Varsayımlar: Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir; Aylar Türkiye saati (UTC+3) esas alınarak belirlendi.",
+    "status": "ok",
+    "assumptions": [
+      "Sipariş sayısına tüm durumlar (iptal edilenler dahil) dahildir.",
+      "Aylar Türkiye saati (UTC+3) esas alınarak belirlendi."
+    ],
+    "latency_ms": 1578,
+    "cost_usd": 0.001051,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 6524,
+    "completion_tokens": 362
+  },
+  {
+    "id": "Z2",
+    "question": "2025 yılında aylık net ciro dağılımı nasıl?",
+    "sql": "WITH aylar AS (SELECT DISTINCT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay FROM orders o WHERE datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' UNION SELECT DISTINCT strftime('%Y-%m', r.return_date) AS ay FROM returns r WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01') SELECT a.ay AS ay, ROUND(COALESCE((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) = a.ay), 0) - COALESCE((SELECT SUM(r.refund_amount) FROM returns r WHERE strftime('%Y-%m', r.return_date) = a.ay), 0), 2) AS net_ciro FROM aylar a ORDER BY a.ay",
+    "rows": [
+      [
+        "2025-01",
+        408164.32
+      ],
+      [
+        "2025-02",
+        373002.46
+      ],
+      [
+        "2025-03",
+        565203.95
+      ],
+      [
+        "2025-04",
+        569350.62
+      ],
+      [
+        "2025-05",
+        524054.85
+      ],
+      [
+        "2025-06",
+        495072.69
+      ],
+      [
+        "2025-07",
+        532420.34
+      ],
+      [
+        "2025-08",
+        673381.78
+      ],
+      [
+        "2025-09",
+        618423.63
+      ],
+      [
+        "2025-10",
+        659750.25
+      ],
+      [
+        "2025-11",
+        784421.63
+      ],
+      [
+        "2025-12",
+        764252.75
+      ]
+    ],
+    "answer": "2025 aylık net ciro dağılımı: Ocak 2025: 408.164,32 TL; Şubat 2025: 373.002,46 TL; Mart 2025: 565.203,95 TL; Nisan 2025: 569.350,62 TL; Mayıs 2025: 524.054,85 TL; Haziran 2025: 495.072,69 TL; Temmuz 2025: 532.420,34 TL; Ağustos 2025: 673.381,78 TL; Eylül 2025: 618.423,63 TL; Ekim 2025: 659.750,25 TL; Kasım 2025: 784.421,63 TL; Aralık 2025: 764.252,75 TL. Varsayımlar: Net ciro, ilgili ayın cirosundan aynı ayın iadeleri düşülerek hesaplandı; İadeler iade tarihine (return_date) göre ilgili aya dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "Net ciro, ilgili ayın cirosundan aynı ayın iadeleri düşülerek hesaplandı.",
+      "İadeler iade tarihine (return_date) göre ilgili aya dahil edildi."
+    ],
+    "latency_ms": 5093,
+    "cost_usd": 0.001592,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7077,
+    "completion_tokens": 1163
+  },
+  {
+    "id": "Z3",
+    "question": "2025'te Elektronik kategorisinin net cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00') - (SELECT COALESCE(SUM(r.refund_amount), 0) FROM returns r JOIN order_items oi2 ON oi2.order_item_id = r.order_item_id JOIN products p2 ON p2.product_id = oi2.product_id WHERE p2.category_id IN (SELECT category_id FROM sub) AND r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01'), 2) AS net_ciro",
+    "rows": [
+      [
+        2883562.17
+      ]
+    ],
+    "answer": "Elektronik kategorisi 2025 net cirosu: 2.883.562,17 TL. Varsayımlar: Net ciro, Elektronik kategorisindeki (alt kategoriler dahil) satırların cirosundan yalnızca aynı kategorideki iadeler düşülerek hesaplandı; İadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "Net ciro, Elektronik kategorisindeki (alt kategoriler dahil) satırların cirosundan yalnızca aynı kategorideki iadeler düşülerek hesaplandı.",
+      "İadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi."
+    ],
+    "latency_ms": 1640,
+    "cost_usd": 0.003194,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 7027,
+    "completion_tokens": 905
+  },
+  {
+    "id": "Z5",
+    "question": "2025 yılında iade oranı (iade tutarı / ciro) en yüksek alt kategori hangisi?",
+    "sql": "WITH leaf AS (SELECT c.category_id, c.name FROM categories c WHERE NOT EXISTS (SELECT 1 FROM categories c2 WHERE c2.parent_id = c.category_id)), ciro AS (SELECT p.category_id, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY p.category_id), iade AS (SELECT p.category_id, SUM(r.refund_amount) AS iade_tutari FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN products p ON p.product_id = oi.product_id WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01' GROUP BY p.category_id) SELECT l.name AS kategori, ROUND(COALESCE(c.ciro, 0), 2) AS ciro, ROUND(COALESCE(i.iade_tutari, 0), 2) AS iade_tutari, ROUND(100.0 * COALESCE(i.iade_tutari, 0) / NULLIF(c.ciro, 0), 1) AS yuzde FROM leaf l LEFT JOIN ciro c ON c.category_id = l.category_id LEFT JOIN iade i ON i.category_id = l.category_id ORDER BY yuzde DESC, l.name ASC LIMIT 1",
+    "rows": [
+      [
+        "Ayakkabı",
+        767746.51,
+        190787.89,
+        24.9
+      ]
+    ],
+    "answer": "2025 iade oranı en yüksek alt kategori — Kategori: Ayakkabı, Ciro: 767.746,51 TL, Iade tutari: 190.787,89 TL, Yuzde: %24,9. Varsayımlar: İade oranı, verilen tanıma göre iade tutarı / ciro olarak hesaplandı; İadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi; Kategori kırılımında ürünlerin doğrudan bağlı olduğu alt (yaprak) kategoriler kullanıldı.",
+    "status": "ok",
+    "assumptions": [
+      "İade oranı, verilen tanıma göre iade tutarı / ciro olarak hesaplandı.",
+      "İadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi.",
+      "Kategori kırılımında ürünlerin doğrudan bağlı olduğu alt (yaprak) kategoriler kullanıldı."
+    ],
+    "latency_ms": 9688,
+    "cost_usd": 0.00239,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 2,
+    "prompt_tokens": 14862,
+    "completion_tokens": 2359
+  },
+  {
+    "id": "D7",
+    "question": "En iyi müşterimiz kim?",
+    "sql": null,
+    "rows": null,
+    "answer": "En iyi müşteriyi neye göre belirlememi istersiniz: en yüksek ciro (TL), en çok sipariş sayısı, yoksa en çok satın alınan ürün adedi mi?",
+    "status": "clarify",
+    "assumptions": [],
+    "latency_ms": 1156,
+    "cost_usd": 0.000868,
+    "model": "deepseek/deepseek-v4.1-flash",
+    "attempts": 1,
+    "prompt_tokens": 6453,
+    "completion_tokens": 133
+  }
+]

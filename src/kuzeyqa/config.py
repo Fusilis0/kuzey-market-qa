@@ -29,6 +29,7 @@ EVREN_BASE_URL = "https://evren-llmapi.ssyz.org.tr/v1"
 # EVAL-02: run `python eval/run_eval.py --model <candidate>` for each free candidate; if one
 # matches, change this constant to it and update README.
 OPENROUTER_FREE_CANDIDATES: tuple[str, ...] = (
+    "particle-ai/particle-1:free",  # EVAL-02: 7/7 correct when it answers, but 5/12 calls hit HTTP 429 without credit
     "z-ai/glm-5.3:free",
     "google/gemma-4-31b-it:free",
     "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -71,7 +72,13 @@ class Settings:
 
 
 def _load_dotenv() -> None:
-    """Load ``KEY=VALUE`` lines from a local ``.env`` without overriding real env vars."""
+    """Load ``KEY=VALUE`` lines from a local ``.env`` without overriding real env vars.
+
+    ``KUZEYQA_NO_DOTENV=1`` disables this (used by the test suite so a developer's local ``.env``
+    never leaks into tests).
+    """
+    if os.environ.get("KUZEYQA_NO_DOTENV") == "1":
+        return
     here = Path(__file__).resolve()
     candidates = [Path.cwd() / ".env", here.parents[2] / ".env"]
     for path in candidates:

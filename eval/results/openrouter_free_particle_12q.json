@@ -1,0 +1,326 @@
+[
+  {
+    "id": "V2",
+    "question": "2025 yılında kaç sipariş iptal edildi?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (LLM sağlayıcısı istek limiti (HTTP 429) aşıldı). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 3094,
+    "cost_usd": null,
+    "model": null,
+    "attempts": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  {
+    "id": "V3",
+    "question": "2025 yılının toplam cirosu ne kadar?",
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        7658155.47
+      ]
+    ],
+    "answer": "2025 toplam cirosu: 7.658.155,47 TL. Varsayım: Ciro, iptal edilmemiş siparişlerin indirim sonrası satır toplamıdır; iadeler düşülmedi ve kargo ücreti dahil edilmedi.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iptal edilmemiş siparişlerin indirim sonrası satır toplamıdır; iadeler düşülmedi ve kargo ücreti dahil edilmedi."
+    ],
+    "latency_ms": 3046,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7124,
+    "completion_tokens": 217
+  },
+  {
+    "id": "V5",
+    "question": "Elektronik kategorisinin (alt kategoriler dahil) 2025 cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00'",
+    "rows": [
+      [
+        3038018.39
+      ]
+    ],
+    "answer": "Elektronik kategorisi 2025 cirosu: 3.038.018,39 TL. Varsayımlar: Elektronik ana kategorisine bağlı tüm alt kategoriler (Telefon, Bilgisayar, Aksesuar) dahil edildi; Ciroya iptal edilmemiş tüm siparişler dahil edildi; iadeler düşülmedi ve kargo ücreti eklenmedi.",
+    "status": "ok",
+    "assumptions": [
+      "Elektronik ana kategorisine bağlı tüm alt kategoriler (Telefon, Bilgisayar, Aksesuar) dahil edildi.",
+      "Ciroya iptal edilmemiş tüm siparişler dahil edildi; iadeler düşülmedi ve kargo ücreti eklenmedi."
+    ],
+    "latency_ms": 6436,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7085,
+    "completion_tokens": 325
+  },
+  {
+    "id": "V6",
+    "question": "2025 yılında aylara göre ciro nasıl dağıldı?",
+    "sql": "SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        430492.71
+      ],
+      [
+        "2025-02",
+        418116.21
+      ],
+      [
+        "2025-03",
+        612534.41
+      ],
+      [
+        "2025-04",
+        606007.82
+      ],
+      [
+        "2025-05",
+        569452.5
+      ],
+      [
+        "2025-06",
+        558949.25
+      ],
+      [
+        "2025-07",
+        609242.36
+      ],
+      [
+        "2025-08",
+        721959.91
+      ],
+      [
+        "2025-09",
+        654490.92
+      ],
+      [
+        "2025-10",
+        723694.41
+      ],
+      [
+        "2025-11",
+        903496.39
+      ],
+      [
+        "2025-12",
+        849718.58
+      ]
+    ],
+    "answer": "2025 aylık ciro dağılımı: Ocak 2025: 430.492,71 TL; Şubat 2025: 418.116,21 TL; Mart 2025: 612.534,41 TL; Nisan 2025: 606.007,82 TL; Mayıs 2025: 569.452,50 TL; Haziran 2025: 558.949,25 TL; Temmuz 2025: 609.242,36 TL; Ağustos 2025: 721.959,91 TL; Eylül 2025: 654.490,92 TL; Ekim 2025: 723.694,41 TL; Kasım 2025: 903.496,39 TL; Aralık 2025: 849.718,58 TL. Varsayımlar: Ciro, iptal edilmemiş siparişlerdeki satır tutarlarından (adet × birim fiyat − indirim) hesaplandı; kargo ücreti ve iadeler dahil edilmedi; Ay gruplaması Türkiye saati (UTC+3) esas alınarak yapıldı.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iptal edilmemiş siparişlerdeki satır tutarlarından (adet × birim fiyat − indirim) hesaplandı; kargo ücreti ve iadeler dahil edilmedi.",
+      "Ay gruplaması Türkiye saati (UTC+3) esas alınarak yapıldı."
+    ],
+    "latency_ms": 6109,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7130,
+    "completion_tokens": 277
+  },
+  {
+    "id": "O1",
+    "question": "2025 yılının net cirosu ne kadar?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (LLM sağlayıcısı istek limiti (HTTP 429) aşıldı). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 2906,
+    "cost_usd": null,
+    "model": null,
+    "attempts": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  {
+    "id": "O4",
+    "question": "2025 yılında hangi ay en yüksek ciro yaptı?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (LLM sağlayıcısı istek limiti (HTTP 429) aşıldı). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 3078,
+    "cost_usd": null,
+    "model": null,
+    "attempts": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  {
+    "id": "O6",
+    "question": "2025 yılında ciroya göre en çok satış yapılan şehir hangisi?",
+    "sql": "SELECT tr_city(c.city) AS sehir, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' AND tr_city(c.city) IS NOT NULL GROUP BY tr_city(c.city) ORDER BY ciro DESC, sehir ASC LIMIT 1",
+    "rows": [
+      [
+        "İstanbul",
+        2688350.61
+      ]
+    ],
+    "answer": "2025 yılında cirosu en yüksek şehir — Sehir: İstanbul, Ciro: 2.688.350,61 TL. Varsayımlar: Ciro, iptal edilmemiş siparişlerin satır toplamıdır; iadeler düşülmedi ve kargo ücreti dahil edilmedi; Şehir adları standartlaştırılarak birleştirildi; Hesabını silmiş müşterilerin geçmiş siparişleri ciroya dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iptal edilmemiş siparişlerin satır toplamıdır; iadeler düşülmedi ve kargo ücreti dahil edilmedi.",
+      "Şehir adları standartlaştırılarak birleştirildi.",
+      "Hesabını silmiş müşterilerin geçmiş siparişleri ciroya dahil edildi."
+    ],
+    "latency_ms": 8327,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7097,
+    "completion_tokens": 403
+  },
+  {
+    "id": "Z1",
+    "question": "2025 yılında aylık sipariş sayısı dağılımı nasıl?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (LLM sağlayıcısı istek limiti (HTTP 429) aşıldı). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 2906,
+    "cost_usd": null,
+    "model": null,
+    "attempts": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  {
+    "id": "Z2",
+    "question": "2025 yılında aylık net ciro dağılımı nasıl?",
+    "sql": "WITH ciro AS (SELECT strftime('%Y-%m', datetime(o.order_ts, '+3 hours')) AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS tutar FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY ay), iade AS (SELECT strftime('%Y-%m', r.return_date) AS ay, SUM(r.refund_amount) AS tutar FROM returns r WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01' GROUP BY ay) SELECT c.ay AS ay, ROUND(c.tutar - COALESCE(i.tutar, 0), 2) AS net_ciro FROM ciro c LEFT JOIN iade i ON i.ay = c.ay ORDER BY c.ay",
+    "rows": [
+      [
+        "2025-01",
+        408164.32
+      ],
+      [
+        "2025-02",
+        373002.46
+      ],
+      [
+        "2025-03",
+        565203.95
+      ],
+      [
+        "2025-04",
+        569350.62
+      ],
+      [
+        "2025-05",
+        524054.85
+      ],
+      [
+        "2025-06",
+        495072.69
+      ],
+      [
+        "2025-07",
+        532420.34
+      ],
+      [
+        "2025-08",
+        673381.78
+      ],
+      [
+        "2025-09",
+        618423.63
+      ],
+      [
+        "2025-10",
+        659750.25
+      ],
+      [
+        "2025-11",
+        784421.63
+      ],
+      [
+        "2025-12",
+        764252.75
+      ]
+    ],
+    "answer": "2025 aylık net ciro dağılımı: Ocak 2025: 408.164,32 TL; Şubat 2025: 373.002,46 TL; Mart 2025: 565.203,95 TL; Nisan 2025: 569.350,62 TL; Mayıs 2025: 524.054,85 TL; Haziran 2025: 495.072,69 TL; Temmuz 2025: 532.420,34 TL; Ağustos 2025: 673.381,78 TL; Eylül 2025: 618.423,63 TL; Ekim 2025: 659.750,25 TL; Kasım 2025: 784.421,63 TL; Aralık 2025: 764.252,75 TL. Varsayımlar: Ciro, iptal edilmemiş siparişlerin sipariş tarihine (Türkiye saati) göre aylara dağıtıldı; İadeler iade tarihine (return_date) göre ilgili aya dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "Ciro, iptal edilmemiş siparişlerin sipariş tarihine (Türkiye saati) göre aylara dağıtıldı.",
+      "İadeler iade tarihine (return_date) göre ilgili aya dahil edildi."
+    ],
+    "latency_ms": 8891,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7130,
+    "completion_tokens": 626
+  },
+  {
+    "id": "Z3",
+    "question": "2025'te Elektronik kategorisinin net cirosu ne kadar?",
+    "sql": "WITH RECURSIVE sub(category_id) AS (SELECT category_id FROM categories WHERE tr_norm(name) = tr_norm('Elektronik') UNION ALL SELECT c.category_id FROM categories c JOIN sub s ON c.parent_id = s.category_id) SELECT ROUND((SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00') - (SELECT COALESCE(SUM(r.refund_amount), 0) FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN products p ON p.product_id = oi.product_id WHERE p.category_id IN (SELECT category_id FROM sub) AND r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01'), 2) AS net_ciro",
+    "rows": [
+      [
+        2883562.17
+      ]
+    ],
+    "answer": "Elektronik kategorisi 2025 net cirosu: 2.883.562,17 TL. Varsayımlar: Elektronik kategorisine alt kategoriler (Telefon, Bilgisayar, Aksesuar) dahil edildi; Net ciroda yalnızca Elektronik kategorisindeki satırlara ait iadeler düşüldü; iadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi.",
+    "status": "ok",
+    "assumptions": [
+      "Elektronik kategorisine alt kategoriler (Telefon, Bilgisayar, Aksesuar) dahil edildi.",
+      "Net ciroda yalnızca Elektronik kategorisindeki satırlara ait iadeler düşüldü; iadeler iade tarihine (return_date) göre 2025 dönemine dahil edildi."
+    ],
+    "latency_ms": 12328,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7080,
+    "completion_tokens": 804
+  },
+  {
+    "id": "Z5",
+    "question": "2025 yılında iade oranı (iade tutarı / ciro) en yüksek alt kategori hangisi?",
+    "sql": "WITH ciro AS (SELECT p.category_id AS category_id, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND datetime(o.order_ts, '+3 hours') >= '2025-01-01 00:00:00' AND datetime(o.order_ts, '+3 hours') < '2026-01-01 00:00:00' GROUP BY p.category_id), iade AS (SELECT p.category_id AS category_id, SUM(r.refund_amount) AS iade_tutari FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN products p ON p.product_id = oi.product_id WHERE r.return_date >= '2025-01-01' AND r.return_date < '2026-01-01' GROUP BY p.category_id) SELECT c.name AS kategori, ROUND(COALESCE(i.iade_tutari, 0), 2) AS iade_tutari, ROUND(ci.ciro, 2) AS ciro, ROUND(100.0 * COALESCE(i.iade_tutari, 0) / NULLIF(ci.ciro, 0), 1) AS yuzde FROM ciro ci JOIN categories c ON c.category_id = ci.category_id LEFT JOIN iade i ON i.category_id = ci.category_id WHERE NOT EXISTS (SELECT 1 FROM categories ch WHERE ch.parent_id = c.category_id) ORDER BY yuzde DESC, c.name ASC LIMIT 1",
+    "rows": [
+      [
+        "Ayakkabı",
+        190787.89,
+        767746.51,
+        24.9
+      ]
+    ],
+    "answer": "2025 iade oranı en yüksek alt kategori — Kategori: Ayakkabı, Iade tutari: 190.787,89 TL, Ciro: 767.746,51 TL, Yuzde: %24,9. Varsayımlar: İade oranı, iade tutarının (returns.refund_amount) ciroya bölümü olarak hesaplandı; Ciro 2025 sipariş tarihine (Türkiye saati), iadeler 2025 iade tarihine (return_date) göre döneme dahil edildi; Alt kategori olarak yaprak kategoriler (Kozmetik, Kitap, Telefon, Bilgisayar, Aksesuar, Mutfak, Dekorasyon, Kadın Giyim, Erkek Giyim, Ayakkabı) kullanıldı.",
+    "status": "ok",
+    "assumptions": [
+      "İade oranı, iade tutarının (returns.refund_amount) ciroya bölümü olarak hesaplandı.",
+      "Ciro 2025 sipariş tarihine (Türkiye saati), iadeler 2025 iade tarihine (return_date) göre döneme dahil edildi.",
+      "Alt kategori olarak yaprak kategoriler (Kozmetik, Kitap, Telefon, Bilgisayar, Aksesuar, Mutfak, Dekorasyon, Kadın Giyim, Erkek Giyim, Ayakkabı) kullanıldı."
+    ],
+    "latency_ms": 17014,
+    "cost_usd": 0.0,
+    "model": "particle-ai/particle-1:free",
+    "attempts": 1,
+    "prompt_tokens": 7274,
+    "completion_tokens": 1175
+  },
+  {
+    "id": "D7",
+    "question": "En iyi müşterimiz kim?",
+    "sql": null,
+    "rows": null,
+    "answer": "Soru yanıtlanamadı: dil modeline ulaşılamadı ya da yanıtı okunamadı (LLM sağlayıcısı istek limiti (HTTP 429) aşıldı). Lütfen biraz sonra tekrar deneyin.",
+    "status": "error",
+    "assumptions": [],
+    "latency_ms": 3093,
+    "cost_usd": null,
+    "model": null,
+    "attempts": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  }
+]

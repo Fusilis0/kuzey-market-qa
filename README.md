@@ -57,6 +57,12 @@ Web arayüzü (bonus, tek sayfa; aynı pipeline):
 python -m kuzeyqa.web --db eval/data/ecommerce_dev.db          # http://127.0.0.1:8765
 ```
 
+Sayfanın üstündeki **"Bağlantı: API anahtarı kaynağı"** paneli, ortamda anahtar yoksa bile test edenin
+sağlayıcıyı seçip (OpenRouter / EVREN / özel OpenAI-uyumlu uç + isteğe bağlı model ve uç adresi) anahtarı
+yapıştırmasına izin verir. Anahtar yalnızca web sunucusunun **belleğinde** o oturum için tutulur; diske
+yazılmaz, loglanmaz, sayfaya geri gönderilmez (`GET /api/status` anahtarı asla döndürmez). Yanlış anahtar
+ilk soruda net bir mesajla görünür ("API anahtarı reddedildi (HTTP 401)").
+
 Örnek veritabanı bu repoda `eval/data/ecommerce_dev.db` altındadır (sentetik veri).
 
 ## 2. API anahtarı, sağlayıcılar ve gizli test
@@ -65,7 +71,7 @@ Sistem **OpenAI-uyumlu** herhangi bir uçla çalışır; sağlayıcı ortam değ
 
 | Öncelik | Ortam değişkeni | Sağlayıcı | Varsayılan model |
 |---|---|---|---|
-| 1 | `OPENROUTER_API_KEY` | OpenRouter (`https://openrouter.ai/api/v1`) | `deepseek/deepseek-v4.1-flash` *(EVAL-02 sonrası; aşağıya bakın)* |
+| 1 | `OPENROUTER_API_KEY` | OpenRouter (`https://openrouter.ai/api/v1`) | `deepseek/deepseek-v4.1-flash` *(EVAL-02'de ölçüldü; aşağıya bakın)* |
 | 2 | `EVREN_API_KEY` | EVREN gateway (geliştirme) | `deepseek-v4.1-flash` |
 | 3 | `LLM_API_KEY` + `LLM_MODEL` + `LLM_BASE_URL` | herhangi bir OpenAI-uyumlu uç (Ollama, vLLM, LM Studio…) | `LLM_MODEL` |
 
@@ -93,12 +99,17 @@ OPENROUTER_API_KEY=sk-or-... python ask.py --db /path/to/hidden.db --batch quest
 
 ### Teslim edilen model ve gerekçe
 
-- **Varsayılan: `deepseek/deepseek-v4.1-flash` (OpenRouter).** EVAL-02, ücretsiz OpenRouter adaylarını
-  (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`) ile bunu
-  karşılaştırır; verimli ücretsiz model doğruluk çubuğunu ve istek limiti riskini geçerse `src/kuzeyqa/config.py`
-  içindeki `OPENROUTER_DEFAULT_MODEL` o modele çevrilir. Sayılar [`EVALUATION.md`](EVALUATION.md)'de.
+- **Varsayılan: `deepseek/deepseek-v4.1-flash` (OpenRouter).** EVAL-02'de OpenRouter üzerinde 12 soruluk
+  zorlayıcı alt kümeyle ölçüldü: **12/12 doğru, medyan 1,6 sn, soru başı ≈ $0,0011**. Ücretsiz adaylardan
+  `particle-ai/particle-1:free` cevap verdiği 7/7 soruyu doğru yanıtladı ama kredisiz anahtarda çağrıların
+  5/12'si **HTTP 429** (upstream istek limiti) ile düştü; `recursive/flint-v1.1:free` 2/12 (JSON dışı
+  yanıtlar), `z-ai/glm-5.3:free` / `google/gemma-4-31b-it:free` / `nvidia/nemotron-3-ultra-550b-a55b:free`
+  ise 429/404 verdi. Bu yüzden ücretsiz model teslim varsayılanı yapılmadı; ayrıntı ve tablo:
+  [`EVALUATION.md`](EVALUATION.md) §4. Başka bir model denemek için: `python eval/run_eval.py --model <id>`
+  (ör. `particle-ai/particle-1:free`).
 - Neden bu aile: Türkçe dilbilgisi + SQLite lehçesi + iş kuralı prompt'u (≈6–7K token) tek geçişte
-  güvenilir biçimde üretiliyor; fiyatı soru başına ≈$0.0005–0.001 (ölçüm raporda). 200K+ bağlam fazlasıyla yeter.
+  güvenilir biçimde üretiliyor; fiyatı soru başına ≈$0.001 (ölçüm raporda). 200K+ bağlam fazlasıyla yeter.
+  Aynı model EVREN gateway'inde 41/41 ile tam seti de geçti.
 - Neden yerel model değil: geliştirme makinesinde Ollama yok, GPU AMD; değerlendirici kurulumu gerektirir ve
   küçük yerel modellerin Türkçe text-to-SQL doğruluğu düşüktür. Yine de `LLM_BASE_URL` + `LLM_MODEL` ile
   herhangi bir yerel OpenAI-uyumlu uç (ör. Ollama `http://127.0.0.1:11434/v1`) kullanılabilir.
@@ -122,7 +133,7 @@ src/kuzeyqa/
   answer.py       deterministik cevap üretici (TR sayı/TL/tarih biçimi, varsayım ekleme, e-posta maskeleme)
   web.py          tek sayfalık web arayüzü (bonus)
 eval/             soru setleri + otomatik değerlendirme koşucusu (run_eval.py)
-tests/            116 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, web
+tests/            125 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, web
 ```
 
 **Akış (soru başına 1 LLM çağrısı; hata olursa +1/+2 düzeltme çağrısı):**
@@ -194,7 +205,7 @@ Sonuçlar, hata sınıfları, model karşılaştırması ve sonraki adımlar: **
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest -q                # 116 test: guard, pipeline (senaryolu sahte LLM), CLI (yerel stub HTTP), web, answer, config, retrieval
+python -m pytest -q                # 125 test: guard, pipeline (senaryolu sahte LLM), CLI (yerel stub HTTP), web, answer, config, retrieval
 python -m ruff check . && python -m ruff format --check .
 python -m mypy src
 ```
@@ -205,7 +216,8 @@ konuşur; yalnız gerçek modelle koşan değerlendirme `eval/run_eval.py`'dir.
 ## 7. Bilinen eksikler ve sınırlar
 
 - **Gecikme:** ölçülen geliştirme gateway'i `deepseek-v4.1-flash`'ta soru başına medyan ~12 sn (ortalama ~15 sn, en uzun ~94 sn; son koşu). Darboğaz modelin kendisi; azaltmak için: küçük/fast model varyantı
-  (EVAL-02'de ücretsiz adaylar daha hızlıysa varsayılan o olur), düşük `max_tokens`, şema budama.
+  (OpenRouter'da aynı modelde medyan 1,6 sn ölçüldü; yavaşlık EVREN gateway'ine özgü), düşük `max_tokens`,
+  şema budama. Ücretsiz modellerde kredisiz anahtarın 429 limiti ayrı bir risk (EVALUATION.md §4).
 - **Netleştirme çok adımlı diyalog değil:** `--batch`/`--question` tek soruluk; clarify cevabı verildikten
   sonra kullanıcı soruyu netleştirilmiş haliyle tekrar sorar (`--chat` aynı şekilde).
 - **"İade oranı" tanımı** (adet mi, tutar mı, hangi dönem) soruda yazılı değilse netleştirme sorusu
