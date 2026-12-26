@@ -66,6 +66,34 @@ ve sonraki adımı anlatır. Ham veri ve tam otomatik rapor repoda: `eval/result
   ≈ 7.010 giriş, ≈ 254 çıkış (prompt şema + kurallar + örneklerden oluşuyor).
 - Önceki koşu (2026-12-25, aynı model, prompt v2): 41/41, medyan 11,7 sn, $0,043 → `eval/results/dev_run.md`.
 
+### 2a. Aynı 41 soru, teslim sağlayıcısı OpenRouter'da (`deepseek/deepseek-v4.1-flash`)
+
+**Tarih:** 2026-12-26 21:41 · **Sağlayıcı:** OpenRouter (ücretli, gerçek harcama) ·
+**Dosya:** `eval/results/openrouter_deepseek_41q.md` / `.json` / `_scored.json`.
+
+| Seviye | Soru | Doğru | Doğruluk |
+|---|---|---|---|
+| Kolay | 9 | 9 | 100% |
+| Orta | 13 | 13 | 100% |
+| Zor | 8 | 8 | 100% |
+| Davranış | 11 | 11 | 100% |
+| **Toplam** | **41** | **41** | **100%** |
+
+- **Cevap alınan: 41/41** (30 ok, 8 refuse, 3 clarify, 0 error); **doğru 41/41 (%100)**.
+  **Düzeltme kullanan soru: 1** (Z5, 2 çağrı — modelin ilk SQL denemesi çalıştırılamadı, hata mesajı geri
+  beslenince doğru sorguyu üretti; aynı değerler farklı sütun sırasıyla döndü; cevap doğru).
+- **Gecikme:** ortalama 1,6 sn, medyan 1,2 sn, en uzun 9,8 sn; **toplam koşu 66,7 sn**.
+  **Maliyet (gerçek):** toplam **$0,0317**, soru başına ortalama **$0,0008** (gateway'in `usage.cost` değeri).
+  **Token:** soru başına ≈ 7.015 giriş, ≈ 332 çıkış.
+- EVREN koşusuyla karşılaştırma: aynı 41 soru, aynı durum dağılımı (30/8/3/0); 40 soruda satırlar birebir aynı,
+  Z5'te aynı üç değer farklı sütun sırasıyla (Ayakkabı, ciro, iade, %24,9) — sonuç aynı. Cevapların
+  ifadesi modelin etiket/varsayım cümlelerine göre değişiyor, sayılar ve satırlar değişmiyor.
+- EVREN'e göre ~8 kat hızlı (medyan 1,2 sn; EVREN 10,2 sn) ve ~%27 daha az maliyetli (EVREN tahmini
+  $0,0435 listeye karşı $0,0317 gerçek harcama); ikisinde de doğruluk aynı. Teslim sağlayıcısı
+  OpenRouter'ın aynı 41/41'i verdiği doğrulandı.
+- OpenRouter'da yapılan diğer koşular (aynı defter, `eval/results/`): 12 soruluk zaman/ücretsiz model
+  taraması (`openrouter_deepseek_12q`, `openrouter_free_particle_12q`, `openrouter_free_flint_12q`) — §4.
+
 ## 2b. Sonuçlar — 25 soruluk model karşılaştırması (EVREN gateway, aynı 25 soru)
 
 Aynı 25 soru (7 örnek + 18 ek) EVREN'deki dört modelle koşuldu. "Cevap alınan" = `ok`/`clarify`/`refuse`
@@ -166,9 +194,8 @@ python eval/run_eval.py --model z-ai/glm-5.3:free
 python eval/run_eval.py --model deepseek/deepseek-v4.1-flash
 ```
 
-Not: OpenRouter `deepseek-v4.1-flash` 12/12'yi EVREN gateway'in aynı ailesinden bağımsız ikinci bir sağlayıcıda
-da doğruladı (aynı prompt, aynı harness); EVREN ölçümü 41/41 ile tam setin tamamını kapsıyor, OpenRouter
-ölçümü teslim varsayılanının sağlayıcı bazında da çalıştığını gösteriyor.
+Not: OpenRouter `deepseek-v4.1-flash` önce 12 soruluk alt kümede 12/12, sonra tam 41 soruluk sette de
+**41/41** verdi (§2a); EVREN ölçümü de 41/41. İki sağlayıcı aynı sonucu üretiyor.
 
 **Gecikme notu.** Ölçümdeki 10–12 sn medyan, EVREN gateway'in `deepseek-v4.1-flash` yanıt süresidir
 (tek çağrı 2–64 sn arası; `qwen3.8-flash-next`'te en uzun tek çağrı 234 sn). Sistemin kendi ek yükü
@@ -178,10 +205,10 @@ OpenRouter ölçümünde aynı modelin medyanı 1,6 sn idi (sağlayıcı hızı 
 
 ## 5. Sonraki adımda ne yapardık
 
-1. **Teslim öncesi son koşu (planlanan):** proje tamamlandığında aynı 41 soru OpenRouter'daki
-   `deepseek/deepseek-v4.1-flash` ile de koşulup (≈ $0,045) EVREN sonuçlarıyla karşılaştırılacak; iki
-   sağlayıcının aynı modeli aynı sonucu veriyor mu doğrulanacak. Ücretsiz OpenRouter adayları ancak
-   kredi yüklü anahtar ya da genişletilmiş 429 backoff ile 41 soruda denenmeli.
+1. **Teslim öncesi son koşu — tamamlandı (§2a):** aynı 41 soru OpenRouter'daki
+   `deepseek/deepseek-v4.1-flash` ile de koşuldu: 41/41, medyan 1,2 sn, gerçek maliyet $0,0317. İki
+   sağlayıcı aynı sonucu veriyor. Ücretsiz OpenRouter adayları ancak kredi yüklü anahtar ya da
+   genişletilmiş 429 backoff ile 41 soruda denenmeli.
 2. **Soru setini genişlet (60–80):** özellikle çok turlu netleştirme ("adet bazında"), tarih ifadeleri
    ("geçen ay", "Çeyrek 3"), "hariç" kalıpları, ürün adıyla arama, aylık iadeler, kupon indirimi etkisi.
    Cevaplar yine bağımsız referans SQL ile kilitlenir; her yeni hata bir sınıfa yazılır.

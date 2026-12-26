@@ -120,8 +120,9 @@ OPENROUTER_API_KEY=sk-or-... python ask.py --db /path/to/hidden.db --batch quest
 
 ### Teslim edilen model ve gerekçe
 
-- **Varsayılan: `deepseek/deepseek-v4.1-flash` (OpenRouter).** EVAL-02'de OpenRouter üzerinde 12 soruluk
-  zorlayıcı alt kümeyle ölçüldü: **12/12 doğru, medyan 1,6 sn, soru başı ≈ $0,0011**. Ücretsiz adaylardan
+- **Varsayılan: `deepseek/deepseek-v4.1-flash` (OpenRouter).** Tam 41 soruluk sette OpenRouter üzerinde
+  **41/41 doğru, medyan 1,2 sn, gerçek maliyet $0,0317 (soru başı ≈ $0,0008)**; EVREN'de de 41/41
+  (`EVALUATION.md §2a`). İlk taramada 12 soruluk zorlayıcı alt kümede 12/12, medyan 1,6 sn, ≈ $0,0011. Ücretsiz adaylardan
   `particle-ai/particle-1:free` cevap verdiği 7/7 soruyu doğru yanıtladı ama kredisiz anahtarda çağrıların
   5/12'si **HTTP 429** (upstream istek limiti) ile düştü; `recursive/flint-v1.1:free` 2/12 (JSON dışı
   yanıtlar), `z-ai/glm-5.3:free` / `google/gemma-4-31b-it:free` / `nvidia/nemotron-3-ultra-550b-a55b:free`
