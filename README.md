@@ -54,7 +54,8 @@ python ask.py --db eval/data/ecommerce_dev.db --chat
 Web arayüzü (bonus, tek sayfa; aynı pipeline):
 
 ```bash
-python -m kuzeyqa.web --db eval/data/ecommerce_dev.db          # http://127.0.0.1:8765
+python web.py --db eval/data/ecommerce_dev.db              # http://127.0.0.1:8765
+# eşdeğeri: PYTHONPATH=src python -m kuzeyqa.web --db eval/data/ecommerce_dev.db --port 8765
 ```
 
 Sayfanın üstündeki **"Bağlantı: API anahtarı kaynağı"** paneli, ortamda anahtar yoksa bile test edenin
@@ -131,7 +132,7 @@ src/kuzeyqa/
   guard.py        TEK DB bağlantısı: mode=ro + query_only + authorizer + sqlglot + timeout + satır sınırı
   pipeline.py     soru → JSON plan → guard'lı çalıştırma → (≤2) hata-düzeltme → Türkçe cevap
   answer.py       deterministik cevap üretici (TR sayı/TL/tarih biçimi, varsayım ekleme, e-posta maskeleme)
-  web.py          tek sayfalık web arayüzü (bonus)
+  web.py          tek sayfalık web arayüzü (bonus) başlatıcı
 eval/             soru setleri + otomatik değerlendirme koşucusu (run_eval.py)
 tests/            125 pytest testi: güvenlik, boru hattı, CLI sözleşmesi, web
 ```
